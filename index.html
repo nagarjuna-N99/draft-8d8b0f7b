@@ -97,6 +97,9 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     <h2>Voice</h2>
     <label>Accent <select id="lang"><option value="en-IN">Indian English</option><option value="en-GB">British English</option></select></label>
     <label>Recognition <select id="eng"><option value="dg">High accuracy</option><option value="br">Basic (free)</option></select></label>
+    <label>Your Deepgram key (for high accuracy) <input id="dgkey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste key here"></label>
+    <div class="pair"><button id="keysave" style="margin-top:8px">Save key</button><button id="keydel" style="margin-top:8px">Remove</button></div>
+    <p id="keyinfo" style="font-size:12px;color:var(--mut);margin:8px 0 0"></p>
   </aside>
   <div id="wrap"><div id="page" contenteditable="true" spellcheck="true" lang="en-IN"></div></div>
 </main>
@@ -138,6 +141,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
       <li>Read every draft before filing, especially names, dates, amounts and section numbers.</li>
       <li>Confirm the page setup against the rules of your court.</li>
       <li>Your speech is sent to an online service to be turned into text.</li>
+      <li>For high accuracy, save your own Deepgram key under Voice. It stays in this browser. Do not save it on a shared computer.</li>
       <li>Make corrections here. Edits made to the saved file in Word are replaced at the next save.</li>
     </ul>
   </div>
@@ -156,6 +160,8 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   const page = $('page');
   const E = window.Engine;
   const KEY = 'avd.v1';
+  const KEYSTORE = 'avd.dgkey';
+  const ownKey = () => { try { return localStorage.getItem(KEYSTORE) || ''; } catch (e) { return ''; } };
   let S = Object.assign({ type: 'auto', lang: 'en-IN' }, E.PRESETS.petition);
   let history = [];
   let listening = false, rec = null;
@@ -301,10 +307,12 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   async function startDeepgram() {
     const lang = DG_LANG[S.lang];
     if (!lang) { say('High accuracy is not available for this accent. Using basic recognition.'); return startBrowser(); }
-    let token;
-    try {
+    let auth;
+    const own = ownKey();
+    if (own) auth = ['token', own];
+    else try {
       const r = await fetch('/api/token', { method: 'POST' }); const j = await r.json();
-      if (!r.ok) throw new Error(j.error || r.status); token = j.token;
+      if (!r.ok) throw new Error(j.error || r.status); auth = ['bearer', j.token];
     } catch (e) { say('High accuracy is unavailable just now. Using basic recognition.'); return startBrowser(); }
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); }
@@ -313,7 +321,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     const q = new URLSearchParams({ model: 'nova-3', language: lang, smart_format: 'true', interim_results: 'true',
       endpointing: '600', utterance_end_ms: '1200', encoding: 'linear16', sample_rate: '16000', channels: '1' });
     for (const k of E.KEYTERMS) q.append('keyterm', k);
-    const ws = new WebSocket('wss://api.deepgram.com/v1/listen?' + q, ['bearer', token]);
+    const ws = new WebSocket('wss://api.deepgram.com/v1/listen?' + q, auth);
     const ctx = new AudioContext({ sampleRate: 16000 });
     dg = { ws, ctx, stream, buf: '', lastSound: Date.now(), opened: false };
     listening = true;
@@ -345,7 +353,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
       if (d.is_final) { if (t) dg.buf += (dg.buf ? ' ' : '') + t; if (d.speech_final) flush(); say('Listening…'); }
       else if (t) say('Hearing: <b>' + esc(dg.buf + ' ' + t) + '</b>');
     };
-    ws.onclose = () => { if (listening && dg && dg.ws === ws) { flush(); const was = dg.opened; teardown(); listening = false; if (was) { say('The connection dropped. Reconnecting…'); startDeepgram(); } else { say('Could not connect. Using basic recognition.'); startBrowser(); } } };
+    ws.onclose = () => { if (listening && dg && dg.ws === ws) { flush(); const was = dg.opened; teardown(); listening = false; if (was) { say('The connection dropped. Reconnecting…'); startDeepgram(); } else { say('Could not connect. Check your key and internet. Using basic recognition.'); startBrowser(); } } };
     ws.onerror = () => {};
   }
   function teardown() {
@@ -415,10 +423,23 @@ div.Section1{page:Section1}body{font-family:"${S.font}";font-size:${S.size}pt}p{
   page.addEventListener('input', () => { if (!page.children.length) page.appendChild(mk('point')); renumber(); autoDetect(); save(); });
 
   $('eng').onchange = () => { S.eng = $('eng').value; if (listening) { stopListening(); startListening(); } save(); };
-  fetch('/api/status').then((r) => r.json()).then((j) => {
-    if (!j.deepgram) { $('eng').value = 'br'; $('eng').querySelector('[value=dg]').disabled = true; say('Ready. Using basic recognition.'); }
-    else if (S.eng) $('eng').value = S.eng;
-  }).catch(() => { $('eng').value = 'br'; $('eng').querySelector('[value=dg]').disabled = true; say('Ready. Using basic recognition.'); });
+  // ---------- each user's own key, kept only in this browser ----------
+  let serverKey = false;
+  function refreshEngines() {
+    const has = !!ownKey() || serverKey;
+    $('eng').querySelector('[value=dg]').disabled = !has;
+    $('eng').value = has && S.eng !== 'br' ? 'dg' : 'br';
+    $('keyinfo').textContent = ownKey() ? 'A key is saved on this computer.' : serverKey ? 'A key is already set up.' : 'No key saved. Basic recognition is used.';
+    say(has ? 'Ready.' : 'Ready. Using basic recognition.');
+  }
+  $('keysave').onclick = () => {
+    const k = $('dgkey').value.trim(); if (!k) return toast('Paste your key first');
+    if (listening) stopListening();
+    try { localStorage.setItem(KEYSTORE, k); } catch (e) { return toast('This browser would not save the key'); }
+    $('dgkey').value = ''; S.eng = 'dg'; refreshEngines(); save(); toast('Key saved');
+  };
+  $('keydel').onclick = () => { if (listening) stopListening(); try { localStorage.removeItem(KEYSTORE); } catch (e) {} $('dgkey').value = ''; refreshEngines(); toast('Key removed'); };
+  fetch('api/status').then((r) => r.json()).then((j) => { serverKey = !!j.deepgram; }).catch(() => {}).then(refreshEngines);
   try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { Object.assign(S, d.S); page.innerHTML = d.html || ''; } } catch (e) {}
   if (!page.children.length) page.appendChild(mk('point'));
   renumber(); applySettings();

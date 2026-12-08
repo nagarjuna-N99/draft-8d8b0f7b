@@ -16,6 +16,11 @@ A Read Me popup opens with the app (also on the **Read Me** button). On first us
 auto-saved there as a `.doc`. Needs Chrome or Edge on a computer. The browser may ask you to allow saving again
 after reopening.
 
+## Each user's own key
+
+The app also runs as a static page (no server). Each user pastes their own Deepgram key under **Voice**; it is kept in
+that browser's local storage only. Drafts stay on the user's computer. Use Chrome or Edge, and not on a shared computer.
+
 ## Voice commands
 
 - `next point`, `next paragraph`, `new line`, `centre heading`
