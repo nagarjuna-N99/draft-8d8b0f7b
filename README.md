@@ -17,6 +17,7 @@ Without a key the app uses the browser's free speech recognition.
 - `full stop`, `comma`, `semicolon`, `colon`, `question mark`, open/close `bracket` and `quote`
 - `insert prayer`, `insert verification`, `insert place and date`, `insert affidavit opening`
 - `stop listening`
+- `heading`, `first point` (only as the first words after a pause)
 
 ## Files
 

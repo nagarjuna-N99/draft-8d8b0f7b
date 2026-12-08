@@ -135,12 +135,18 @@
     P(/\b(?:close|end) quote\b/i, '”'), P(/\bhyphen\b/i, '-'), P(/\bslash\b/i, '/'),
   ];
 
+  // Everyday words: commands only when they open an utterance (said after a pause).
+  const START_CMDS = [
+    C(/^\s*headings?\b/i, 'heading'),
+    C(/^\s*first point\b/i, 'point'),
+  ];
+
   function parse(text) {
     const out = [];
     let rest = String(text || '');
     while (rest) {
       let best = null;
-      for (const [re, a] of CMDS) {
+      for (const [re, a] of out.length ? CMDS : CMDS.concat(START_CMDS)) {
         const m = re.exec(rest);
         if (m && (!best || m.index < best.m.index)) best = { m, a };
       }
