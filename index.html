@@ -44,7 +44,7 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#0d1
 dialog h2{margin:0;padding:18px 28px 12px;font:600 22px Georgia,serif;border-bottom:1px solid var(--line)}
 dialog .body{overflow:auto;padding:4px 28px 16px;line-height:1.6}
 dialog h3{margin:18px 0 6px;font:600 15px Georgia,serif}
-dialog ol,dialog ul{padding-left:20px;margin:0}dialog li{margin-bottom:4px}
+dialog a{color:inherit}dialog ol,dialog ul{padding-left:20px;margin:0}dialog li{margin-bottom:4px}
 table{width:100%;border-collapse:collapse}
 td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
 td:first-child{width:46%;padding-right:14px;font-weight:600}
@@ -108,9 +108,11 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   <div class="body">
     <h3>Before you begin</h3>
     <ol>
-      <li>Choose a folder for your drafts. They are saved there as Word files while you work.</li>
-      <li>Press <b>Start dictation</b> and allow the microphone.</li>
-      <li>Speak as you would to a typist. Pause briefly before a command.</li>
+      <li>Use Chrome or Edge on a laptop.</li>
+      <li>Press <b>Start drafting</b> below and choose a folder. Your drafts are saved there as Word files while you work.</li>
+      <li>For accurate typing, create your own account at <a href="https://deepgram.com" target="_blank" rel="noopener">deepgram.com</a> and make an API key.</li>
+      <li>Paste the key under <b>Voice</b> on the left and press <b>Save key</b>. You need to do this only once. Without a key, basic recognition is used.</li>
+      <li>Press <b>Start dictation</b>, allow the microphone and speak as you would to a typist. Pause briefly before a command.</li>
     </ol>
     <h3>What to say</h3>
     <table>
