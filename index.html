@@ -173,6 +173,7 @@ aside ul{padding-left:16px;margin:4px 0 10px}
       if (it.t === 'text') {
         let s = E.autocorrect(it.v);
         if (atSentenceStart(p)) s = s[0].toUpperCase() + s.slice(1);
+        if (p.dataset.type === 'heading') s = s.toUpperCase();
         append(p, s); focusEnd(p);
       } else if (it.t === 'punct') {
         p.textContent = p.textContent.trimEnd(); append(p, it.v); focusEnd(p);
