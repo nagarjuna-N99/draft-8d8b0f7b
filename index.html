@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Advocate Voice Draft</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#17243d">
 <style>
 :root{--bg:#eeebe4;--ui:#fbfaf7;--ink:#1d2433;--mut:#5f6675;--line:#dcd6ca;--bar:#17243d;--bar-ink:#f4f1e8;--acc:#17243d;--acc-ink:#fff;--brass:#a9833f;--red:#9f2d2d}
 @media (prefers-color-scheme:dark){:root{--bg:#14171e;--ui:#1d222c;--ink:#e7e4dc;--mut:#a2a8b6;--line:#333a48;--bar:#0f1828;--acc:#c6a366;--acc-ink:#14171e;--brass:#c6a366}}
@@ -69,6 +72,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     <button id="exp">Download Word</button>
     <button id="prn">Print or save PDF</button>
     <button id="folder" title="Choose where your drafts are saved">Save folder</button>
+    <button id="install">Add to desktop</button>
     <button id="readme">Read Me</button>
   </div>
   <div id="status"><span id="msg">Ready when you are.</span><span id="saveState"></span></div>
@@ -113,6 +117,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
       <li>For accurate typing, create your own account at <a href="https://deepgram.com" target="_blank" rel="noopener">deepgram.com</a> and make an API key.</li>
       <li>Paste the key under <b>Voice</b> on the left and press <b>Save key</b>. You need to do this only once. Without a key, basic recognition is used.</li>
       <li>Press <b>Start dictation</b>, allow the microphone and speak as you would to a typist. Pause briefly before a command.</li>
+      <li>To open the app from an icon next time, press <b>Add to desktop</b> at the top.</li>
     </ol>
     <h3>What to say</h3>
     <table>
@@ -445,6 +450,17 @@ div.Section1{page:Section1}body{font-family:"${S.font}";font-size:${S.size}pt}p{
   try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { Object.assign(S, d.S); page.innerHTML = d.html || ''; } } catch (e) {}
   if (!page.children.length) page.appendChild(mk('point'));
   renumber(); applySettings();
+
+  // ---------- desktop icon (install as an app) ----------
+  let installer = null;
+  if (matchMedia('(display-mode: standalone)').matches) $('install').hidden = true;
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e; });
+  window.addEventListener('appinstalled', () => { installer = null; $('install').hidden = true; toast('Added. Look for the Voice Draft icon.'); });
+  $('install').onclick = async () => {
+    if (installer) { const p = installer; installer = null; p.prompt(); return; }
+    alert('Your browser has not offered one-click install.\n\nChrome: menu (three dots) > Cast, save and share > Install page as app.\nEdge: menu (three dots) > Apps > Install this site as an app.\n\nIf it is already installed, open it from the Start menu.');
+  };
 
   $('readme').onclick = () => { info(); $('help').showModal(); };
   $('folder').onclick = () => { if (canFolder()) chooseFolder(); else { info(); $('help').showModal(); } };
