@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Advocate Voice Draft</title>
+<style>
+:root{--bg:#e9ecef;--ui:#fff;--ink:#1c2430;--mut:#667085;--acc:#1d4ed8;--red:#c62828;--line:#d0d5dd}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1f27;--ui:#262c37;--ink:#e6e9ef;--mut:#9aa4b5;--line:#3a4252}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--ui);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,input{font:inherit;color:inherit;background:var(--ui);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+#mic{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;padding:7px 16px}
+#mic.on{background:var(--red);border-color:var(--red);animation:p 1.2s infinite}
+@keyframes p{50%{opacity:.7}}
+label{display:flex;align-items:center;gap:4px;color:var(--mut);font-size:12px}
+input[type=number]{width:58px}
+#status{flex:1 1 100%;font-size:12px;color:var(--mut);min-height:16px}
+#status b{color:var(--ink)}
+main{display:flex;gap:16px;padding:16px;align-items:flex-start;justify-content:center}
+#wrap{overflow:auto;max-width:100%}
+#page{background:#fff;color:#000;width:21cm;min-height:29.7cm;box-shadow:0 2px 12px #0004;outline:none;
+  padding:var(--mt) var(--mr) var(--mb) var(--ml);font-family:var(--font);font-size:var(--fs);line-height:var(--ls)}
+#page p{margin:0 0 .6em;text-align:justify;text-indent:1.27cm;white-space:pre-wrap}
+#page p.heading{text-align:center;font-weight:700;text-decoration:underline;text-indent:0}
+#page p.plain{text-indent:0;text-align:left}
+#page p.point::before{content:attr(data-n) "\00a0\00a0"}
+aside{width:260px;background:var(--ui);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:12.5px;line-height:1.5;position:sticky;top:70px}
+aside h3{margin:0 0 6px;font-size:13px}aside code{background:var(--bg);padding:1px 4px;border-radius:4px}
+aside ul{padding-left:16px;margin:4px 0 10px}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:6px 14px;border-radius:20px;opacity:0;transition:.2s;pointer-events:none}
+#toast.show{opacity:.92}
+@media (max-width:1100px){aside{display:none}}
+@media print{header,aside,#toast{display:none}body{background:#fff}main{padding:0;display:block}
+  #page{box-shadow:none;width:auto;min-height:0;padding:0}}
+</style>
+<style id="pageRule"></style>
+</head>
+<body>
+<header>
+  <button id="mic">🎤 Start dictation</button>
+  <select id="lang" title="Speech language">
+    <option value="en-IN">English (India)</option>
+    <option value="en-GB">English (UK)</option>
+  </select>
+  <select id="eng" title="Speech engine">
+    <option value="dg">Deepgram (accurate)</option>
+    <option value="br">Browser (free)</option>
+  </select>
+  <select id="type" title="Document type — page setting is applied automatically">
+    <option value="auto">Auto-detect type</option>
+    <option value="petition">Petition / Pleading</option>
+    <option value="affidavit">Affidavit</option>
+    <option value="notice">Legal Notice</option>
+    <option value="plain">Plain Document</option>
+  </select>
+  <label>Font <select id="font"><option>Times New Roman</option><option>Arial</option><option>Cambria</option><option>Calibri</option></select></label>
+  <label>Size <input id="size" type="number" min="9" max="20" step="1"></label>
+  <label>Spacing <input id="spacing" type="number" min="1" max="3" step="0.05"></label>
+  <label>L <input id="left" type="number" step="0.1" min="0.5"></label>
+  <label>R <input id="right" type="number" step="0.1" min="0.5"></label>
+  <label>T <input id="top" type="number" step="0.1" min="0.5"></label>
+  <label>B <input id="bottom" type="number" step="0.1" min="0.5"></label>
+  <span style="flex:1"></span>
+  <button id="exp">⬇ Word (.doc)</button>
+  <button id="prn">🖨 PDF / Print</button>
+  <button id="clr">New</button>
+  <div id="status">Click <b>Start dictation</b> and speak. Margins in cm. A4 page.</div>
+</header>
+<main>
+  <div id="wrap"><div id="page" contenteditable="true" spellcheck="true" lang="en-IN"></div></div>
+  <aside>
+    <h3>Say these</h3>
+    <ul>
+      <li><code>next point</code> new numbered paragraph</li>
+      <li><code>next paragraph</code> new un-numbered paragraph</li>
+      <li><code>new line</code></li>
+      <li><code>backspace</code> delete a character</li>
+      <li><code>delete last word</code> / <code>delete last sentence</code></li>
+      <li><code>scratch that</code> / <code>undo</code> undo last speech</li>
+      <li><code>centre heading</code> then the title</li>
+      <li><code>full stop, comma, semicolon, colon, question mark, open bracket, close bracket, open quote, close quote</code></li>
+      <li><code>insert prayer</code> / <code>verification</code> / <code>place and date</code> / <code>affidavit opening</code></li>
+      <li><code>stop listening</code></li>
+    </ul>
+    <h3>Automatic</h3>
+    <ul>
+      <li>Spelling fixes (defendent → defendant)</li>
+      <li>Legal wording: Hon'ble, Vs., Section 138, N.I. Act, Cr.P.C., W.P. No.</li>
+      <li>Capital letters at sentence start, party names</li>
+      <li>Full stop added before next point</li>
+      <li>Page setting from document type (change any value to override)</li>
+    </ul>
+    <p style="color:var(--mut)">Commands work in English. Check page settings against the court's rules before filing.</p>
+  </aside>
+</main>
+<div id="toast"></div>
+<script src="engine.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const page = $('page');
+  const E = window.Engine;
+  const KEY = 'avd.v1';
+  let S = Object.assign({ type: 'auto', lang: 'en-IN' }, E.PRESETS.petition);
+  let history = [];
+  let listening = false, rec = null;
+
+  // ---------- helpers ----------
+  const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1400); };
+  const say = (h) => { $('status').innerHTML = h; };
+  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ S, html: page.innerHTML })); } catch (e) {} }
+  function snap() { history.push(page.innerHTML); if (history.length > 60) history.shift(); }
+
+  // ---------- paragraphs ----------
+  function mk(type, text) { const p = document.createElement('p'); p.className = type; p.dataset.type = type; p.textContent = text || ''; return p; }
+  function renumber() { let n = 0; for (const p of page.children) if (p.dataset.type === 'point') p.dataset.n = (++n) + '.'; }
+  function active() {
+    const sel = getSelection();
+    if (sel.rangeCount && page.contains(sel.anchorNode)) {
+      let n = sel.anchorNode; while (n && n.parentNode !== page) n = n.parentNode;
+      if (n && n.nodeType === 1) return n;
+    }
+    if (!page.lastElementChild) page.appendChild(mk('point'));
+    return page.lastElementChild;
+  }
+  function focusEnd(p) {
+    const r = document.createRange(); r.selectNodeContents(p); r.collapse(false);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r); p.scrollIntoView({ block: 'nearest' });
+  }
+  function closeSentence(p) { const t = p.textContent.trimEnd(); if (/[A-Za-z0-9ఀ-౿ऀ-ॿ]$/.test(t) && p.dataset.type !== 'heading') p.textContent = t + '.'; }
+  function newPara(type) {
+    const cur = active();
+    if (cur.textContent.trim() === '' && cur === page.lastElementChild) { cur.className = type; cur.dataset.type = type; renumber(); focusEnd(cur); return cur; }
+    closeSentence(cur);
+    const p = mk(type); cur.after(p); renumber(); focusEnd(p); return p;
+  }
+  function append(p, s) {
+    const t = p.textContent;
+    const noSpaceBefore = /^[.,;:?!)\]”]/.test(s);
+    const noSpaceAfter = t === '' || /[(\[“\s\n]$/.test(t) || /^[‘]/.test(t);
+    p.textContent = t + (noSpaceBefore || noSpaceAfter ? '' : ' ') + s;
+  }
+  function atSentenceStart(p) { const t = p.textContent.trimEnd(); return t === '' || /[.?!][”")]?$/.test(t); }
+
+  // ---------- page setting ----------
+  function applySettings() {
+    const st = page.style;
+    st.setProperty('--font', `"${S.font}", serif`); st.setProperty('--fs', S.size + 'pt'); st.setProperty('--ls', S.spacing);
+    st.setProperty('--ml', S.left + 'cm'); st.setProperty('--mr', S.right + 'cm'); st.setProperty('--mt', S.top + 'cm'); st.setProperty('--mb', S.bottom + 'cm');
+    ['font', 'size', 'spacing', 'left', 'right', 'top', 'bottom'].forEach((k) => { $(k).value = S[k]; });
+    $('type').value = S.type; $('lang').value = S.lang;
+    $('pageRule').textContent = `@page{size:A4;margin:${S.top}cm ${S.right}cm ${S.bottom}cm ${S.left}cm;@bottom-center{content:counter(page);font:10pt "${S.font}"}}`;
+    save();
+  }
+  function applyPreset(k) { Object.assign(S, E.PRESETS[k]); applySettings(); }
+  function autoDetect() {
+    if (S.type !== 'auto') return;
+    const k = E.detectType(page.textContent);
+    if (k && S.detected !== k) { S.detected = k; applyPreset(k); toast('Page setting: ' + E.PRESETS[k].label); }
+  }
+
+  // ---------- speech handling ----------
+  function handle(finalText) {
+    snap();
+    const items = E.parse(finalText);
+    for (const it of items) {
+      let p = active();
+      if (it.t === 'text') {
+        let s = E.autocorrect(it.v);
+        if (atSentenceStart(p)) s = s[0].toUpperCase() + s.slice(1);
+        append(p, s); focusEnd(p);
+      } else if (it.t === 'punct') {
+        p.textContent = p.textContent.trimEnd(); append(p, it.v); focusEnd(p);
+      } else switch (it.c) {
+        case 'point': newPara('point'); toast('New point'); break;
+        case 'para': newPara('para'); toast('New paragraph'); break;
+        case 'br': p.textContent = p.textContent.trimEnd() + '\n'; focusEnd(p); break;
+        case 'backspace': p.textContent = p.textContent.slice(0, -1); focusEnd(p); break;
+        case 'delword': p.textContent = p.textContent.replace(/\s*\S+\s*$/, ''); focusEnd(p); toast('Deleted word'); break;
+        case 'delsent': p.textContent = p.textContent.trimEnd().replace(/[.?!]$/, '').replace(/[^.?!]*$/, ''); focusEnd(p); toast('Deleted sentence'); break;
+        case 'undo': { history.pop(); const prev = history.pop(); if (prev != null) { page.innerHTML = prev; renumber(); focusEnd(page.lastElementChild); toast('Undone'); } return finish(); }
+        case 'heading': p = newPara('heading'); toast('Heading'); break;
+        case 'snippet': for (const b of E.SNIPPETS[it.k]) { const q = newPara(b.type); q.textContent = b.text; } focusEnd(page.lastElementChild); toast('Inserted ' + it.k); break;
+        case 'stop': stopListening(); break;
+      }
+    }
+    finish();
+  }
+  function finish() { if (!page.lastElementChild) page.appendChild(mk('point')); renumber(); autoDetect(); save(); }
+
+  // ---------- Deepgram engine ----------
+  const DG_LANG = { 'en-IN': 'en-IN', 'en-GB': 'en-GB', 'hi-IN': 'hi' };
+  let dg = null; // {ws, ctx, stream, node, buf, silentSince}
+  async function startDeepgram() {
+    const lang = DG_LANG[S.lang];
+    if (!lang) { say('Deepgram is not set up for this language here. Using the browser engine.'); return startBrowser(); }
+    let token;
+    try {
+      const r = await fetch('/api/token', { method: 'POST' }); const j = await r.json();
+      if (!r.ok) throw new Error(j.error || r.status); token = j.token;
+    } catch (e) { say('Deepgram unavailable (' + esc(String(e.message)) + '). Using the browser engine.'); return startBrowser(); }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { say('Microphone blocked. Allow microphone access for this page.'); return; }
+
+    const q = new URLSearchParams({ model: 'nova-3', language: lang, smart_format: 'true', interim_results: 'true',
+      endpointing: '600', utterance_end_ms: '1200', encoding: 'linear16', sample_rate: '16000', channels: '1' });
+    for (const k of E.KEYTERMS) q.append('keyterm', k);
+    const ws = new WebSocket('wss://api.deepgram.com/v1/listen?' + q, ['bearer', token]);
+    const ctx = new AudioContext({ sampleRate: 16000 });
+    dg = { ws, ctx, stream, buf: '', lastSound: Date.now(), opened: false };
+    listening = true;
+    $('mic').classList.add('on'); $('mic').textContent = '⏹ Stop dictation'; say('Connecting…');
+    if (!page.lastElementChild) page.appendChild(mk('point')); focusEnd(active());
+
+    const flush = () => { if (dg && dg.buf.trim()) { const t = dg.buf; dg.buf = ''; handle(t); } };
+    ws.onopen = async () => {
+      dg.opened = true; say('Listening… (Deepgram)');
+      const code = 'class P extends AudioWorkletProcessor{process(i){const c=i[0][0];if(c)this.port.postMessage(c.slice());return true}}registerProcessor("p",P)';
+      await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+      const src = ctx.createMediaStreamSource(stream); const node = new AudioWorkletNode(ctx, 'p'); src.connect(node); dg.node = node;
+      let acc = [];
+      node.port.onmessage = (e) => {
+        const f = e.data; let sum = 0; for (let i = 0; i < f.length; i++) sum += f[i] * f[i];
+        if (Math.sqrt(sum / f.length) > 0.012) dg.lastSound = Date.now();
+        acc.push(f); if (acc.length < 16) return; // ~128 ms
+        const n = acc.reduce((a, b) => a + b.length, 0); const out = new Int16Array(n); let o = 0;
+        for (const b of acc) for (let i = 0; i < b.length; i++) out[o++] = Math.max(-1, Math.min(1, b[i])) * 0x7fff;
+        acc = []; if (ws.readyState === 1) ws.send(out.buffer);
+        if (Date.now() - dg.lastSound > 20000) { stopListening(); say('Paused after 20 s of silence to save cost. Click Start dictation to continue.'); }
+      };
+    };
+    ws.onmessage = (m) => {
+      const d = JSON.parse(m.data);
+      if (d.type === 'UtteranceEnd') return flush();
+      if (d.type !== 'Results') return;
+      const t = (d.channel && d.channel.alternatives[0] && d.channel.alternatives[0].transcript) || '';
+      if (d.is_final) { if (t) dg.buf += (dg.buf ? ' ' : '') + t; if (d.speech_final) flush(); say('Listening… (Deepgram)'); }
+      else if (t) say('🎙 <b>' + esc(dg.buf + ' ' + t) + '</b>');
+    };
+    ws.onclose = () => { if (listening && dg && dg.ws === ws) { flush(); const was = dg.opened; teardown(); listening = false; if (was) { say('Connection dropped — reconnecting…'); startDeepgram(); } else { say('Could not connect to Deepgram. Using the browser engine.'); startBrowser(); } } };
+    ws.onerror = () => {};
+  }
+  function teardown() {
+    if (!dg) return; const d = dg; dg = null;
+    try { d.node && d.node.disconnect(); } catch (e) {}
+    try { d.stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+    try { d.ctx.close(); } catch (e) {}
+    try { if (d.ws.readyState === 1) { d.ws.send(JSON.stringify({ type: 'CloseStream' })); } d.ws.close(); } catch (e) {}
+  }
+
+  function startListening() { return $('eng').value === 'dg' ? startDeepgram() : startBrowser(); }
+  function startBrowser() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { say('Speech recognition is not supported in this browser. Use Chrome or Edge.'); return; }
+    rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = S.lang;
+    rec.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) handle(r[0].transcript); else interim += r[0].transcript;
+      }
+      say(interim ? '🎙 <b>' + esc(interim) + '</b>' : 'Listening…');
+    };
+    rec.onerror = (e) => { if (e.error === 'not-allowed') { say('Microphone blocked. Allow microphone access for this page.'); listening = false; $('mic').classList.remove('on'); } };
+    rec.onend = () => { if (listening) { try { rec.start(); } catch (e) {} } };
+    listening = true; rec.start();
+    $('mic').classList.add('on'); $('mic').textContent = '⏹ Stop dictation'; say('Listening…');
+    if (!page.lastElementChild) page.appendChild(mk('point')); focusEnd(active());
+  }
+  function stopListening() { const d = dg; if (d && d.buf.trim()) { const t = d.buf; d.buf = ''; handle(t); } listening = false; teardown(); try { rec && rec.stop(); } catch (e) {} $('mic').classList.remove('on'); $('mic').textContent = '🎤 Start dictation'; say('Stopped.'); }
+
+  // ---------- export ----------
+  function exportHtml() {
+    let n = 0;
+    const body = [...page.children].map((p) => {
+      const t = esc(p.textContent).replace(/\n/g, '<br>'); const ty = p.dataset.type;
+      if (ty === 'heading') return `<p style="text-align:center;font-weight:bold;text-decoration:underline;margin:0 0 8pt">${t}</p>`;
+      if (ty === 'plain') return `<p style="text-align:left;margin:0 0 8pt">${t}</p>`;
+      const num = ty === 'point' ? (++n) + '.&nbsp;&nbsp;' : '';
+      return `<p style="text-align:justify;text-indent:1.27cm;margin:0 0 8pt">${num}${t}</p>`;
+    }).join('\n');
+    return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8">
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]-->
+<style>@page Section1{size:21cm 29.7cm;margin:${S.top}cm ${S.right}cm ${S.bottom}cm ${S.left}cm}
+div.Section1{page:Section1}body{font-family:"${S.font}";font-size:${S.size}pt}p{line-height:${S.spacing * 100}%}</style></head>
+<body><div class="Section1">${body}</div></body></html>`;
+  }
+
+  // ---------- wiring ----------
+  $('mic').onclick = () => (listening ? stopListening() : startListening());
+  $('lang').onchange = (e) => { S.lang = e.target.value; page.lang = S.lang; if (listening) { stopListening(); startListening(); } save(); };
+  $('type').onchange = (e) => { S.type = e.target.value; S.detected = null; if (S.type === 'auto') autoDetect(); else applyPreset(S.type); applySettings(); };
+  ['font', 'size', 'spacing', 'left', 'right', 'top', 'bottom'].forEach((k) => $(k).addEventListener('change', (e) => {
+    S[k] = k === 'font' ? e.target.value : parseFloat(e.target.value) || S[k]; applySettings();
+  }));
+  $('exp').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿', exportHtml()], { type: 'application/msword' }));
+    a.download = 'draft-' + new Date().toISOString().slice(0, 10) + '.doc'; a.click();
+  };
+  $('prn').onclick = () => window.print();
+  $('clr').onclick = () => { if (confirm('Clear the page and start a new draft?')) { page.innerHTML = ''; page.appendChild(mk('point')); S.detected = null; history = []; save(); } };
+  page.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); newPara(e.ctrlKey ? 'para' : 'point'); save(); }
+  });
+  page.addEventListener('paste', (e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
+  page.addEventListener('input', () => { if (!page.children.length) page.appendChild(mk('point')); renumber(); autoDetect(); save(); });
+
+  $('eng').onchange = () => { S.eng = $('eng').value; if (listening) { stopListening(); startListening(); } save(); };
+  fetch('/api/status').then((r) => r.json()).then((j) => {
+    if (!j.deepgram) { $('eng').value = 'br'; $('eng').querySelector('[value=dg]').disabled = true; say('No Deepgram key found in .env — using the free browser engine.'); }
+    else if (S.eng) $('eng').value = S.eng;
+  }).catch(() => { $('eng').value = 'br'; $('eng').querySelector('[value=dg]').disabled = true; say('Open the app via <b>node server.js</b> (http://localhost:8765) to use Deepgram.'); });
+  try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { Object.assign(S, d.S); page.innerHTML = d.html || ''; } } catch (e) {}
+  if (!page.children.length) page.appendChild(mk('point'));
+  renumber(); applySettings();
+})();
+</script>
+</body>
+</html>

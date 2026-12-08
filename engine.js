@@ -1,0 +1,209 @@
+/* Voice-drafting engine: command parsing + legal autocorrect. Works in browser and node. */
+(function (root) {
+  'use strict';
+
+  // ---- 1. Common misspellings / mis-hearings -> correct form -----------------
+  const WORDFIX = {
+    defendent: 'defendant', defendents: 'defendants', plantiff: 'plaintiff', plantiffs: 'plaintiffs',
+    plaintif: 'plaintiff', respondant: 'respondent', respondants: 'respondents', petioner: 'petitioner',
+    petetioner: 'petitioner', petitoner: 'petitioner', apellant: 'appellant', appelant: 'appellant',
+    complianant: 'complainant', complainent: 'complainant', acused: 'accused', accussed: 'accused',
+    afidavit: 'affidavit', affedavit: 'affidavit', affidevit: 'affidavit', afadavit: 'affidavit',
+    jurisdication: 'jurisdiction', jurisdiciton: 'jurisdiction', judgement: 'judgment', judgements: 'judgments',
+    injuction: 'injunction', injunciton: 'injunction', perminent: 'permanent', permenant: 'permanent',
+    prosecuter: 'prosecutor', prosecution: 'prosecution', evidance: 'evidence', evidense: 'evidence',
+    wittness: 'witness', witnes: 'witness', agreemnt: 'agreement', agrement: 'agreement',
+    contarct: 'contract', contrcat: 'contract', liabilty: 'liability', liablity: 'liability',
+    negligance: 'negligence', negligense: 'negligence', compansation: 'compensation', compensaton: 'compensation',
+    maintainablity: 'maintainability', maintanable: 'maintainable', maintainible: 'maintainable',
+    limitaion: 'limitation', limiation: 'limitation', acknowlegement: 'acknowledgement',
+    allegaton: 'allegation', alligation: 'allegation', allegations: 'allegations', alleged: 'alleged',
+    docment: 'document', documnt: 'document', documentry: 'documentary', recieve: 'receive', recieved: 'received',
+    recipt: 'receipt', occured: 'occurred', occurence: 'occurrence', seperate: 'separate', seperately: 'separately',
+    definately: 'definitely', neccessary: 'necessary', necesary: 'necessary', accomodation: 'accommodation',
+    sucessful: 'successful', succesful: 'successful', untill: 'until', thier: 'their', teh: 'the', adn: 'and',
+    wich: 'which', whcih: 'which', becuase: 'because', beacuse: 'because', therfore: 'therefore', therefor: 'therefore',
+    hereinabove: 'hereinabove', herein: 'herein', wherein: 'wherein', thereof: 'thereof',
+    aforsaid: 'aforesaid', aforesaid: 'aforesaid', aforementoned: 'aforementioned', afore_mentioned: 'aforementioned',
+    petion: 'petition', petiton: 'petition', writ: 'writ', mandamous: 'mandamus', mandamas: 'mandamus',
+    certioari: 'certiorari', certiorary: 'certiorari', habeus: 'habeas', habious: 'habeas',
+    quashing: 'quashing', quahsing: 'quashing', remmand: 'remand', ammend: 'amend', ammendment: 'amendment',
+    amendement: 'amendment', adjourment: 'adjournment', adjournement: 'adjournment', adjorn: 'adjourn',
+    summons: 'summons', warant: 'warrant', warrent: 'warrant', bailable: 'bailable', anticipatory: 'anticipatory',
+    anticipitory: 'anticipatory', conciliaton: 'conciliation', arbitraton: 'arbitration', arbitary: 'arbitrary',
+    consideraton: 'consideration', considertion: 'consideration', misrepresention: 'misrepresentation',
+    fradulent: 'fraudulent', fraudelent: 'fraudulent', frivilous: 'frivolous', vexacious: 'vexatious',
+    prejudise: 'prejudice', prejudic: 'prejudice', irreparible: 'irreparable', irrepairable: 'irreparable',
+    bonafide: 'bona fide', prima: 'prima', facie: 'facie', suo: 'suo', moto: 'motu', motu: 'motu',
+    sub_judice: 'sub judice', ex_parte: 'ex parte', exparte: 'ex parte', interm: 'interim', intrim: 'interim',
+    guardien: 'guardian', guardain: 'guardian', mortage: 'mortgage', mortgagee: 'mortgagee', lessee: 'lessee',
+    registerd: 'registered', registeration: 'registration', regsitration: 'registration',
+    tenent: 'tenant', tennant: 'tenant', landlord: 'landlord', eviction: 'eviction', evition: 'eviction',
+    possesion: 'possession', posession: 'possession', succession: 'succession', sucession: 'succession',
+    inheritence: 'inheritance', inheratance: 'inheritance', matrimonial: 'matrimonial', divorse: 'divorce',
+    maintanance: 'maintenance', maintainance: 'maintenance', custudy: 'custody', custoday: 'custody',
+    govt: 'Government', goverment: 'Government', governmnt: 'Government', advocat: 'advocate',
+    counsle: 'counsel', councel: 'counsel', tribunl: 'tribunal', magistrte: 'magistrate', magistrat: 'magistrate',
+  };
+
+  // words that must always be capitalised in Indian pleadings
+  const CAPWORDS = [
+    'petitioner', 'petitioners', 'respondent', 'respondents', 'appellant', 'appellants', 'complainant',
+    'plaintiff', 'plaintiffs', 'defendant', 'defendants', 'applicant', 'applicants', 'deponent',
+    'government', 'india', 'indian', 'andhra', 'pradesh', 'telangana', 'hyderabad', 'amaravati',
+    'vijayawada', 'visakhapatnam', 'guntur', 'tirupati', 'warangal', 'karimnagar', 'nizamabad',
+    'constitution', 'parliament',
+  ];
+
+  const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+  const capEach = (s) => s.replace(/\b[a-z]/gi, (c) => c.toUpperCase());
+
+  // ---- 2. Phrase-level legal formatting --------------------------------------
+  const ABBR_LETTERS = ['wp', 'os', 'ia', 'cc', 'sc', 'as', 'ca', 'cp', 'mp', 'rp', 'sa', 'fa', 'oa', 'lpa'];
+  const abbrRegexes = ABBR_LETTERS.map((a) => {
+    const re = new RegExp('\\b' + a.split('').map((l) => l + '\\.?').join('\\s?') + '\\s*(?=(?:no\\b|number\\b|\\d))', 'gi');
+    return [re, a.toUpperCase().split('').join('.') + '. '];
+  });
+
+  const PHRASES = [
+    [/\bhon(?:ou?rable|'ble|ble)\b/gi, "Hon'ble"],
+    [/\b(high|supreme|district|sessions|magistrate|family|labour|consumer) court\b/gi, (m) => capEach(m)],
+    [/\bcity civil court\b/gi, 'City Civil Court'],
+    [/\b(?:versus|vs\.?|v\/s)(?=\s)/gi, 'Vs.'],
+    [/\b(?:section|sec\.?)\s+(?=\d)/gi, 'Section '],
+    [/\b(sub[- ]?section)\s+(?=\d|\()/gi, 'Sub-section '],
+    [/\b(article|rule|order|clause|schedule)\s+(?=\d)/gi, (m) => cap(m.toLowerCase())],
+    [/\bn\.?\s?i\.?\s+act\b/gi, 'N.I. Act'],
+    [/\bcr\.?\s?p\.?\s?c\b\.?/gi, 'Cr.P.C.'],
+    [/\bc\.?\s?p\.?\s?c\b\.?/gi, 'C.P.C.'],
+    [/\bi\.?\s?p\.?\s?c\b\.?/gi, 'IPC'],
+    [/\bb\.?\s?n\.?\s?s\.?\s?s\b\.?/gi, 'BNSS'],
+    [/\bb\.?\s?n\.?\s?s\b\.?/gi, 'BNS'],
+    [/\bb\.?\s?s\.?\s?a\b\.?(?=\s|$)/gi, 'BSA'],
+    [/\bp\.?\s?i\.?\s?l\b\.?/gi, 'PIL'],
+    [/\bf\.?\s?i\.?\s?r\b\.?/gi, 'FIR'],
+    [/\bs\/o\b/gi, 'S/o'], [/\bd\/o\b/gi, 'D/o'], [/\bw\/o\b/gi, 'W/o'], [/\br\/o\b/gi, 'R/o'],
+    [/\bno\.?\s*(?=\d)/gi, 'No. '],
+    [/\brs\.?\s*(?=\d)/gi, 'Rs. '],
+    [/\bmr\.?\s+(?=[a-z])/gi, 'Mr. '], [/\bmrs\.?\s+(?=[a-z])/gi, 'Mrs. '], [/\bsmt\.?\s+(?=[a-z])/gi, 'Smt. '],
+    [/\bsri\s+(?=[a-z])/gi, 'Sri '], [/\bshri\s+(?=[a-z])/gi, 'Shri '],
+    [/\bpetition er(s?)\b/gi, 'petitioner$1'], [/\bre spondent(s?)\b/gi, 'respondent$1'],
+    [/\bprima facie\b/gi, 'prima facie'], [/\bsuo moto\b/gi, 'suo motu'],
+    [/\bbona fide\b/gi, 'bona fide'], [/\bmala fide\b/gi, 'mala fide'], [/\bmalafide\b/gi, 'mala fide'],
+    [/\bex[- ]?parte\b/gi, 'ex parte'], [/\bsub[- ]?judice\b/gi, 'sub judice'],
+    [/\bi\.?e\.?(?=\s)/gi, 'i.e.'], [/\be\.?g\.?(?=\s)/gi, 'e.g.'],
+  ];
+
+  function autocorrect(text) {
+    let t = String(text || '');
+    // order matters: abbreviations first
+    for (const [re, rep] of abbrRegexes) t = t.replace(re, rep);
+    for (const [re, rep] of PHRASES) t = t.replace(re, rep);
+    // misspellings (keeps leading capital if the original had one)
+    t = t.replace(/[A-Za-z][A-Za-z']*/g, (w) => {
+      const k = w.toLowerCase();
+      const r = Object.prototype.hasOwnProperty.call(WORDFIX, k) ? WORDFIX[k] : null;
+      if (!r || r === k) return w;
+      return w[0] !== w[0].toLowerCase() ? cap(r) : r;
+    });
+    // always-capital legal words
+    const capRe = new RegExp('\\b(' + CAPWORDS.join('|') + ')\\b', 'gi');
+    t = t.replace(capRe, (w) => cap(w.toLowerCase()));
+    // lone "i" -> "I"
+    t = t.replace(/\bi\b(?!\.)/g, 'I').replace(/\bi'(m|ll|ve|d)\b/g, "I'$1");
+    return t.replace(/\s{2,}/g, ' ').trim();
+  }
+
+  // ---- 3. Voice command parsing ---------------------------------------------
+  const P = (re, v) => [re, { t: 'punct', v }];
+  const C = (re, c, extra) => [re, Object.assign({ t: 'cmd', c }, extra || {})];
+
+  const CMDS = [
+    C(/\b(?:next|new) point\b/i, 'point'),
+    C(/\b(?:next|new) (?:paragraph|para ?graph|para|pra)\b/i, 'para'),
+    C(/\b(?:next|new) line\b/i, 'br'),
+    C(/\bback ?space\b/i, 'backspace'),
+    C(/\b(?:delete|remove|erase) (?:the )?last word\b/i, 'delword'),
+    C(/\b(?:delete|remove|erase) (?:the )?last (?:sentence|line)\b/i, 'delsent'),
+    C(/\b(?:scratch that|undo that|undo)\b/i, 'undo'),
+    C(/\b(?:cent(?:re|er)|center) heading\b/i, 'heading'),
+    C(/\b(?:insert|add) (prayer|verification|place and date|affidavit opening)\b/i, 'snippet', { cap: true }),
+    C(/\bstop (?:listening|dictation)\b/i, 'stop'),
+    P(/\bfull stop\b/i, '.'), P(/\bcomma\b/i, ','), P(/\bsemi ?colon\b/i, ';'), P(/\bcolon\b/i, ':'),
+    P(/\bquestion mark\b/i, '?'), P(/\b(?:open|start) (?:bracket|parenthesis)\b/i, '('),
+    P(/\b(?:close|end) (?:bracket|parenthesis)\b/i, ')'), P(/\b(?:open|start) quote\b/i, '“'),
+    P(/\b(?:close|end) quote\b/i, '”'), P(/\bhyphen\b/i, '-'), P(/\bslash\b/i, '/'),
+  ];
+
+  function parse(text) {
+    const out = [];
+    let rest = String(text || '');
+    while (rest) {
+      let best = null;
+      for (const [re, a] of CMDS) {
+        const m = re.exec(rest);
+        if (m && (!best || m.index < best.m.index)) best = { m, a };
+      }
+      if (!best) { if (rest.trim()) out.push({ t: 'text', v: rest.trim() }); break; }
+      const before = rest.slice(0, best.m.index).trim();
+      if (before) out.push({ t: 'text', v: before });
+      const node = Object.assign({}, best.a);
+      if (node.cap) { node.k = best.m[1].toLowerCase(); delete node.cap; }
+      out.push(node);
+      rest = rest.slice(best.m.index + best.m[0].length);
+    }
+    // Cloud engines add their own punctuation next to spoken commands; drop it.
+    for (let i = 0; i < out.length; i++) {
+      if (out[i].t !== 'text') continue;
+      if (out[i + 1] && out[i + 1].t !== 'text') out[i].v = out[i].v.replace(/[\s.,;:]+$/, '');
+      if (out[i - 1] && out[i - 1].t !== 'text') out[i].v = out[i].v.replace(/^[\s.,;:]+/, '');
+    }
+    return out.filter((x) => x.t !== 'text' || x.v.trim());
+  }
+
+  // ---- 4. Standard clauses ----------------------------------------------------
+  const SNIPPETS = {
+    prayer: [
+      { type: 'heading', text: 'PRAYER' },
+      { type: 'para', text: "In the circumstances stated above, it is therefore prayed that this Hon'ble Court may be pleased to" },
+    ],
+    verification: [
+      { type: 'heading', text: 'VERIFICATION' },
+      { type: 'para', text: 'I, the deponent above named, do hereby verify that the contents of the above paragraphs are true and correct to the best of my knowledge, information and belief, and that nothing material has been concealed therefrom.' },
+    ],
+    'place and date': [
+      { type: 'plain', text: 'Place:' },
+      { type: 'plain', text: 'Date:' },
+    ],
+    'affidavit opening': [
+      { type: 'para', text: 'I, ____________, aged about ___ years, resident of ____________, do hereby solemnly affirm and state on oath as follows:' },
+    ],
+  };
+
+  // ---- 5. Page-setting presets (cm) -------------------------------------------
+  const PRESETS = {
+    petition:  { label: 'Petition / Pleading', font: 'Times New Roman', size: 14, spacing: 1.5, left: 3.8, right: 2.5, top: 2.5, bottom: 2.5 },
+    affidavit: { label: 'Affidavit',           font: 'Times New Roman', size: 14, spacing: 1.5, left: 3.8, right: 2.5, top: 2.5, bottom: 2.5 },
+    notice:    { label: 'Legal Notice',        font: 'Times New Roman', size: 12, spacing: 1.5, left: 2.5, right: 2.5, top: 2.5, bottom: 2.5 },
+    plain:     { label: 'Plain Document',      font: 'Times New Roman', size: 12, spacing: 1.15, left: 2.5, right: 2.5, top: 2.5, bottom: 2.5 },
+  };
+
+  function detectType(text) {
+    const t = String(text || '').slice(0, 400).toLowerCase();
+    if (/\baffidavit\b/.test(t)) return 'affidavit';
+    if (/\blegal notice\b|\bnotice under\b|\bnotice\b.*\bsection\b/.test(t)) return 'notice';
+    if (/\bpetition\b|\bappeal\b|\bwritten statement\b|\bplaint\b|\bcounter\b|\bmemo\b|\bapplication\b|\bcomplaint\b/.test(t)) return 'petition';
+    return null;
+  }
+
+  // Terms sent to Deepgram Keyterm Prompting so legal words are recognised correctly.
+  const KEYTERMS = ["Hon'ble", 'petitioner', 'respondent', 'appellant', 'complainant', 'affidavit', 'mandamus',
+    'certiorari', 'habeas corpus', 'prima facie', 'suo motu', 'ex parte', 'sub judice', 'bona fide', 'mala fide',
+    'injunction', 'jurisdiction', 'maintainability', 'Cr.P.C.', 'C.P.C.', 'N.I. Act', 'BNSS', 'BNS', 'writ petition',
+    'counter affidavit', 'vakalatnama', 'adjournment', 'aforesaid', 'hereinabove', 'prayer', 'quashing', 'anticipatory bail',
+    'Telangana', 'Andhra Pradesh', 'Amaravati', 'High Court'];
+
+  const api = { autocorrect, parse, SNIPPETS, PRESETS, detectType, KEYTERMS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Engine = api;
+})(typeof window !== 'undefined' ? window : globalThis);
