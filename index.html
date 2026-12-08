@@ -5,117 +5,145 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Advocate Voice Draft</title>
 <style>
-:root{--bg:#e9ecef;--ui:#fff;--ink:#1c2430;--mut:#667085;--acc:#1d4ed8;--red:#c62828;--line:#d0d5dd}
-@media (prefers-color-scheme:dark){:root{--bg:#1b1f27;--ui:#262c37;--ink:#e6e9ef;--mut:#9aa4b5;--line:#3a4252}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,Segoe UI,sans-serif}
-header{position:sticky;top:0;z-index:5;background:var(--ui);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-button,select,input{font:inherit;color:inherit;background:var(--ui);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
-button{cursor:pointer}button:hover{border-color:var(--acc)}
-#mic{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;padding:7px 16px}
-#mic.on{background:var(--red);border-color:var(--red);animation:p 1.2s infinite}
-@keyframes p{50%{opacity:.7}}
-label{display:flex;align-items:center;gap:4px;color:var(--mut);font-size:12px}
-input[type=number]{width:58px}
-#status{flex:1 1 100%;font-size:12px;color:var(--mut);min-height:16px}
-#status b{color:var(--ink)}
-main{display:flex;gap:16px;padding:16px;align-items:flex-start;justify-content:center}
-#wrap{overflow:auto;max-width:100%}
-#page{background:#fff;color:#000;width:21cm;min-height:29.7cm;box-shadow:0 2px 12px #0004;outline:none;
+:root{--bg:#eeebe4;--ui:#fbfaf7;--ink:#1d2433;--mut:#5f6675;--line:#dcd6ca;--bar:#17243d;--bar-ink:#f4f1e8;--acc:#17243d;--acc-ink:#fff;--brass:#a9833f;--red:#9f2d2d}
+@media (prefers-color-scheme:dark){:root{--bg:#14171e;--ui:#1d222c;--ink:#e7e4dc;--mut:#a2a8b6;--line:#333a48;--bar:#0f1828;--acc:#c6a366;--acc-ink:#14171e;--brass:#c6a366}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit;background:var(--ui);border:1px solid var(--line);border-radius:6px;padding:7px 12px}
+button{cursor:pointer}button:hover{border-color:var(--brass)}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--bar);color:var(--bar-ink);border-bottom:3px solid var(--brass)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 24px}
+.brand{font:600 20px Georgia,"Times New Roman",serif;margin-right:20px}
+.bar button{background:transparent;color:var(--bar-ink);border-color:#ffffff40}
+.bar button:hover{border-color:var(--brass)}
+.bar #mic{background:var(--bar-ink);color:#17243d;border-color:var(--bar-ink);font-weight:600;padding:9px 20px}
+#mic::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:9px}
+.bar #mic.on{background:var(--red);color:#fff;border-color:var(--red)}
+#mic.on::before{background:#fff;border-radius:1px;animation:p 1.2s infinite}
+@keyframes p{50%{opacity:.35}}
+.grow{flex:1}
+#status{padding:7px 24px;background:var(--ui);color:var(--mut);border-bottom:1px solid var(--line);font-size:13px;display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap}
+#status b{color:var(--ink);font-weight:600}
+main{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;padding:24px;align-items:start}
+aside{background:var(--ui);border:1px solid var(--line);border-radius:10px;padding:6px 16px 16px}
+aside h2{font:600 15px Georgia,serif;margin:14px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+label{display:block;color:var(--mut);font-size:12px;margin-top:10px}
+label select,label input{display:block;width:100%;margin-top:3px;color:var(--ink);font-size:14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+#wrap{overflow:auto;padding-bottom:12px}
+#page{background:#fff;color:#000;width:21cm;min-height:29.7cm;margin:0 auto;box-shadow:0 1px 3px #0002,0 10px 30px #0002;outline:none;
   padding:var(--mt) var(--mr) var(--mb) var(--ml);font-family:var(--font);font-size:var(--fs);line-height:var(--ls)}
 #page p{margin:0 0 .6em;text-align:justify;text-indent:1.27cm;white-space:pre-wrap}
 #page p.heading{text-align:center;font-weight:700;text-decoration:underline;text-indent:0}
 #page p.plain{text-indent:0;text-align:left}
 #page p.point::before{content:attr(data-n) "\00a0\00a0"}
-dialog{width:min(640px,94vw);max-height:90vh;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--ui);color:var(--ink);line-height:1.55}
-dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#0008}
-dialog h2{margin:0;padding:12px 18px;border-bottom:1px solid var(--line);font-size:17px}
-dialog .body{overflow:auto;padding:4px 18px}dialog h3{margin:10px 0 4px;font-size:13px}
-dialog ul{padding-left:18px;margin:4px 0 10px}dialog code{background:var(--bg);padding:1px 4px;border-radius:4px}
-dialog .foot{border-top:1px solid var(--line);padding:10px 18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-#folderInfo{flex:1 1 100%;font-size:12.5px}button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
-#saveState{font-size:12px;color:var(--mut)}
-#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:6px 14px;border-radius:20px;opacity:0;transition:.2s;pointer-events:none}
-#toast.show{opacity:.92}
-@media print{header,dialog,#toast{display:none!important}body{background:#fff}main{padding:0;display:block}
-  #page{box-shadow:none;width:auto;min-height:0;padding:0}}
+#page p:only-child:empty::after{content:"Press Start dictation, say \201Cheading\201D and then your title.";color:#8a8f99}
+dialog{width:min(660px,94vw);max-height:88vh;padding:0;border:0;border-top:4px solid var(--brass);border-radius:10px;background:var(--ui);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#0d1424b3}
+dialog h2{margin:0;padding:18px 28px 12px;font:600 22px Georgia,serif;border-bottom:1px solid var(--line)}
+dialog .body{overflow:auto;padding:4px 28px 16px;line-height:1.6}
+dialog h3{margin:18px 0 6px;font:600 15px Georgia,serif}
+dialog ol,dialog ul{padding-left:20px;margin:0}dialog li{margin-bottom:4px}
+table{width:100%;border-collapse:collapse}
+td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{width:46%;padding-right:14px;font-weight:600}
+dialog .foot{border-top:1px solid var(--line);padding:14px 28px;display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+#folderInfo{flex:1 1 100%;font-size:13px;color:var(--mut)}
+button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17243d;color:#fff;padding:8px 18px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:.96}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:12px}.bar,#status{padding-left:12px;padding-right:12px}#page{margin:0}}
+@media print{header,aside,dialog,#toast{display:none!important}body{background:#fff}main{padding:0;display:block}
+  #wrap{overflow:visible;padding:0}#page{box-shadow:none;width:auto;min-height:0;padding:0}#page p:empty::after{content:none!important}}
 </style>
 <style id="pageRule"></style>
 </head>
 <body>
 <header>
-  <button id="readme">📖 Read Me</button>
-  <button id="mic">🎤 Start dictation</button>
-  <select id="lang" title="Speech language">
-    <option value="en-IN">English (India)</option>
-    <option value="en-GB">English (UK)</option>
-  </select>
-  <select id="eng" title="Speech engine">
-    <option value="dg">Deepgram (accurate)</option>
-    <option value="br">Browser (free)</option>
-  </select>
-  <select id="type" title="Document type — page setting is applied automatically">
-    <option value="auto">Auto-detect type</option>
-    <option value="petition">Petition / Pleading</option>
-    <option value="affidavit">Affidavit</option>
-    <option value="notice">Legal Notice</option>
-    <option value="plain">Plain Document</option>
-  </select>
-  <label>Font <select id="font"><option>Times New Roman</option><option>Arial</option><option>Cambria</option><option>Calibri</option></select></label>
-  <label>Size <input id="size" type="number" min="9" max="20" step="1"></label>
-  <label>Spacing <input id="spacing" type="number" min="1" max="3" step="0.05"></label>
-  <label>L <input id="left" type="number" step="0.1" min="0.5"></label>
-  <label>R <input id="right" type="number" step="0.1" min="0.5"></label>
-  <label>T <input id="top" type="number" step="0.1" min="0.5"></label>
-  <label>B <input id="bottom" type="number" step="0.1" min="0.5"></label>
-  <span style="flex:1"></span>
-  <button id="folder" title="Choose where drafts are saved">📁 Folder</button>
-  <span id="saveState"></span>
-  <button id="exp">⬇ Word (.doc)</button>
-  <button id="prn">🖨 PDF / Print</button>
-  <button id="clr">New</button>
-  <div id="status">Click <b>Start dictation</b> and speak. Margins in cm. A4 page.</div>
+  <div class="bar">
+    <span class="brand">Advocate Voice Draft</span>
+    <button id="mic">Start dictation</button>
+    <span class="grow"></span>
+    <button id="clr">New draft</button>
+    <button id="exp">Download Word</button>
+    <button id="prn">Print or save PDF</button>
+    <button id="folder" title="Choose where your drafts are saved">Save folder</button>
+    <button id="readme">Read Me</button>
+  </div>
+  <div id="status"><span id="msg">Ready when you are.</span><span id="saveState"></span></div>
 </header>
 <main>
+  <aside>
+    <h2>Document</h2>
+    <label>Type of document
+      <select id="type">
+        <option value="auto">Detect from the title</option>
+        <option value="petition">Petition or pleading</option>
+        <option value="affidavit">Affidavit</option>
+        <option value="notice">Legal notice</option>
+        <option value="plain">Plain document</option>
+      </select></label>
+    <h2>Page setup (A4)</h2>
+    <label>Font <select id="font"><option>Times New Roman</option><option>Arial</option><option>Cambria</option><option>Calibri</option></select></label>
+    <div class="pair">
+      <label>Font size <input id="size" type="number" min="9" max="20" step="1"></label>
+      <label>Line spacing <input id="spacing" type="number" min="1" max="3" step="0.05"></label>
+      <label>Left (cm) <input id="left" type="number" step="0.1" min="0.5"></label>
+      <label>Right (cm) <input id="right" type="number" step="0.1" min="0.5"></label>
+      <label>Top (cm) <input id="top" type="number" step="0.1" min="0.5"></label>
+      <label>Bottom (cm) <input id="bottom" type="number" step="0.1" min="0.5"></label>
+    </div>
+    <h2>Voice</h2>
+    <label>Accent <select id="lang"><option value="en-IN">Indian English</option><option value="en-GB">British English</option></select></label>
+    <label>Recognition <select id="eng"><option value="dg">High accuracy</option><option value="br">Basic (free)</option></select></label>
+  </aside>
   <div id="wrap"><div id="page" contenteditable="true" spellcheck="true" lang="en-IN"></div></div>
 </main>
 <dialog id="help" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Read Me</h2>
   <div class="body">
-    <h3>Getting started</h3>
+    <h3>Before you begin</h3>
+    <ol>
+      <li>Choose a folder for your drafts. They are saved there as Word files while you work.</li>
+      <li>Press <b>Start dictation</b> and allow the microphone.</li>
+      <li>Speak as you would to a typist. Pause briefly before a command.</li>
+    </ol>
+    <h3>What to say</h3>
+    <table>
+      <tr><td>Heading, or Centre heading</td><td>A centred title in capitals. Say "heading" only after a pause.</td></tr>
+      <tr><td>First point, or Next point</td><td>A numbered paragraph. Say "first point" only after a pause.</td></tr>
+      <tr><td>New paragraph</td><td>A paragraph without a number</td></tr>
+      <tr><td>New line</td><td>Moves to the next line</td></tr>
+      <tr><td>Full stop, Comma, Colon, Semicolon, Question mark</td><td>Adds the mark</td></tr>
+      <tr><td>Open bracket, Close bracket, Open quote, Close quote</td><td>Adds the bracket or quote</td></tr>
+      <tr><td>Backspace</td><td>Deletes one letter</td></tr>
+      <tr><td>Delete last word, Delete last sentence</td><td>Deletes it</td></tr>
+      <tr><td>Scratch that, or Undo</td><td>Removes what you last said</td></tr>
+      <tr><td>Insert prayer</td><td>Adds the prayer heading and opening words</td></tr>
+      <tr><td>Insert verification</td><td>Adds the verification clause</td></tr>
+      <tr><td>Insert affidavit opening</td><td>Adds the deponent's opening, with blanks to fill</td></tr>
+      <tr><td>Insert place and date</td><td>Adds Place and Date lines</td></tr>
+      <tr><td>Stop listening</td><td>Switches the microphone off</td></tr>
+    </table>
+    <h3>Done for you</h3>
     <ul>
-      <li>The first time, choose the folder on this computer where drafts are to be saved.</li>
-      <li>Click <b>Start dictation</b>, allow the microphone, and speak.</li>
-      <li>Every draft is saved to your folder automatically as a Word (.doc) file. <b>New</b> starts a new file.</li>
-      <li>Edit a draft here in the app. Changes made to the saved file in Word are overwritten by the next auto-save.</li>
+      <li>Common spelling mistakes are corrected.</li>
+      <li>Legal forms are written properly, for example Hon'ble, Vs., Section 138, N.I. Act and W.P. No.</li>
+      <li>Sentences and party descriptions start with capitals.</li>
+      <li>Margins, font and spacing follow the type of document. You can change any of them.</li>
     </ul>
-    <h3>Say these</h3>
+    <h3>Please check</h3>
     <ul>
-      <li><code>next point</code> new numbered paragraph</li>
-      <li><code>next paragraph</code> new un-numbered paragraph</li>
-      <li><code>new line</code></li>
-      <li><code>backspace</code> delete a character</li>
-      <li><code>delete last word</code> / <code>delete last sentence</code></li>
-      <li><code>scratch that</code> / <code>undo</code> undo last speech</li>
-      <li><code>centre heading</code> then the title</li>
-      <li><code>heading</code> / <code>first point</code> only after a pause, as the first words</li>
-      <li><code>full stop, comma, semicolon, colon, question mark, open bracket, close bracket, open quote, close quote</code></li>
-      <li><code>insert prayer</code> / <code>verification</code> / <code>place and date</code> / <code>affidavit opening</code></li>
-      <li><code>stop listening</code></li>
+      <li>Read every draft before filing, especially names, dates, amounts and section numbers.</li>
+      <li>Confirm the page setup against the rules of your court.</li>
+      <li>Your speech is sent to an online service to be turned into text.</li>
+      <li>Make corrections here. Edits made to the saved file in Word are replaced at the next save.</li>
     </ul>
-    <h3>Automatic</h3>
-    <ul>
-      <li>Spelling fixes (defendent → defendant)</li>
-      <li>Legal wording: Hon'ble, Vs., Section 138, N.I. Act, Cr.P.C., W.P. No.</li>
-      <li>Capital letters at sentence start, party names</li>
-      <li>Full stop added before next point</li>
-      <li>Page setting from document type (change any value to override)</li>
-    </ul>
-    <p style="color:var(--mut)">Commands work in English. Check page settings against the court's rules before filing.</p>
   </div>
   <div class="foot">
     <div id="folderInfo"></div>
-    <button id="skip">Continue without folder</button>
+    <button id="skip">Continue without saving</button>
     <button id="pick">Choose folder</button>
     <button id="go" class="primary">Start drafting</button>
   </div>
@@ -134,7 +162,7 @@ dialog .foot{border-top:1px solid var(--line);padding:10px 18px;display:flex;fle
 
   // ---------- helpers ----------
   const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1400); };
-  const say = (h) => { $('status').innerHTML = h; };
+  const say = (h) => { $('msg').innerHTML = h; };
   const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify({ S, html: page.innerHTML })); } catch (e) {} scheduleDisk(); }
@@ -152,25 +180,25 @@ dialog .foot{border-top:1px solid var(--line);padding:10px 18px;display:flex;fle
   });
   const state = (m) => { $('saveState').textContent = m; };
   function info() {
-    $('folderInfo').textContent = !canFolder() ? 'This browser cannot save to a folder. Use Chrome or Edge on a computer, or the Word button.'
-      : !dir ? 'No folder chosen yet. Click "Start drafting" to choose one.'
+    $('folderInfo').textContent = !canFolder() ? 'This browser cannot save to a folder. Use Chrome or Edge on a computer, or press Download Word.'
+      : !dir ? 'No folder chosen yet. Press Start drafting to choose one.'
       : allowed ? 'Drafts are saved to the folder "' + dir.name + '".'
-      : 'Folder "' + dir.name + '": click "Start drafting" and allow saving.';
+      : 'Folder "' + dir.name + '": press Start drafting and allow saving.';
     $('pick').hidden = !canFolder(); $('skip').hidden = !canFolder() || (!!dir && allowed);
     $('pick').textContent = dir ? 'Change folder' : 'Choose folder';
-    if (!dir || !allowed) state('⚠ Not saving to a folder');
+    if (!dir || !allowed) state('Not saved to a folder yet');
   }
   function scheduleDisk() { if (!dir || !allowed) return; clearTimeout(timer); state('Saving…'); timer = setTimeout(flushDisk, 800); }
   function flushDisk() {
     clearTimeout(timer); timer = null;
-    if (!dir || !allowed || !page.textContent.trim()) { if (dir && allowed) state('📁 ' + dir.name); return; }
+    if (!dir || !allowed || !page.textContent.trim()) { if (dir && allowed) state('Saving to ' + dir.name); return; }
     if (!S.file) { S.file = newName(); save(); return; }
     const target = dir, name = S.file, html = exportHtml(); // capture now, write in order
     queue = queue.then(async () => {
       const f = await target.getFileHandle(name, { create: true });
       const w = await f.createWritable(); await w.write(new Blob(['\ufeff', html])); await w.close();
-      state('✔ Saved ' + target.name + '/' + name);
-    }).catch(() => state('⚠ Could not save — click 📁 Folder'));
+      state('Saved to ' + target.name + ' as ' + name);
+    }).catch(() => state('Could not save. Press Save folder.'));
   }
   async function permit(h, ask) {
     if (!h.queryPermission) return true;
@@ -183,7 +211,7 @@ dialog .foot{border-top:1px solid var(--line);padding:10px 18px;display:flex;fle
       const h = await window.showDirectoryPicker({ id: 'drafts', mode: 'readwrite' });
       if (!(await permit(h, true))) return false;
       dir = h; allowed = true; try { await idb('readwrite', (s) => s.put(h, 'dir')); } catch (e) {}
-      info(); state('📁 ' + dir.name); flushDisk(); return true;
+      info(); state('Saving to ' + dir.name); flushDisk(); return true;
     } catch (e) { return false; }
   }
   window.addEventListener('beforeunload', (e) => { if (timer) { flushDisk(); e.preventDefault(); e.returnValue = ''; } });
@@ -272,15 +300,15 @@ dialog .foot{border-top:1px solid var(--line);padding:10px 18px;display:flex;fle
   let dg = null; // {ws, ctx, stream, node, buf, silentSince}
   async function startDeepgram() {
     const lang = DG_LANG[S.lang];
-    if (!lang) { say('Deepgram is not set up for this language here. Using the browser engine.'); return startBrowser(); }
+    if (!lang) { say('High accuracy is not available for this accent. Using basic recognition.'); return startBrowser(); }
     let token;
     try {
       const r = await fetch('/api/token', { method: 'POST' }); const j = await r.json();
       if (!r.ok) throw new Error(j.error || r.status); token = j.token;
-    } catch (e) { say('Deepgram unavailable (' + esc(String(e.message)) + '). Using the browser engine.'); return startBrowser(); }
+    } catch (e) { say('High accuracy is unavailable just now. Using basic recognition.'); return startBrowser(); }
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); }
-    catch (e) { say('Microphone blocked. Allow microphone access for this page.'); return; }
+    catch (e) { say('The microphone is blocked. Allow it in your browser and try again.'); return; }
 
     const q = new URLSearchParams({ model: 'nova-3', language: lang, smart_format: 'true', interim_results: 'true',
       endpointing: '600', utterance_end_ms: '1200', encoding: 'linear16', sample_rate: '16000', channels: '1' });
@@ -289,12 +317,12 @@ dialog .foot{border-top:1px solid var(--line);padding:10px 18px;display:flex;fle
     const ctx = new AudioContext({ sampleRate: 16000 });
     dg = { ws, ctx, stream, buf: '', lastSound: Date.now(), opened: false };
     listening = true;
-    $('mic').classList.add('on'); $('mic').textContent = '⏹ Stop dictation'; say('Connecting…');
+    $('mic').classList.add('on'); $('mic').textContent = 'Stop dictation'; say('Connecting…');
     if (!page.lastElementChild) page.appendChild(mk('point')); focusEnd(active());
 
     const flush = () => { if (dg && dg.buf.trim()) { const t = dg.buf; dg.buf = ''; handle(t); } };
     ws.onopen = async () => {
-      dg.opened = true; say('Listening… (Deepgram)');
+      dg.opened = true; say('Listening…');
       const code = 'class P extends AudioWorkletProcessor{process(i){const c=i[0][0];if(c)this.port.postMessage(c.slice());return true}}registerProcessor("p",P)';
       await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
       const src = ctx.createMediaStreamSource(stream); const node = new AudioWorkletNode(ctx, 'p'); src.connect(node); dg.node = node;
@@ -306,7 +334,7 @@ dialog .foot{border-top:1px solid var(--line);padding:10px 18px;display:flex;fle
         const n = acc.reduce((a, b) => a + b.length, 0); const out = new Int16Array(n); let o = 0;
         for (const b of acc) for (let i = 0; i < b.length; i++) out[o++] = Math.max(-1, Math.min(1, b[i])) * 0x7fff;
         acc = []; if (ws.readyState === 1) ws.send(out.buffer);
-        if (Date.now() - dg.lastSound > 20000) { stopListening(); say('Paused after 20 s of silence to save cost. Click Start dictation to continue.'); }
+        if (Date.now() - dg.lastSound > 20000) { stopListening(); say('Paused after 20 seconds of silence. Press Start dictation to continue.'); }
       };
     };
     ws.onmessage = (m) => {
@@ -314,10 +342,10 @@ dialog .foot{border-top:1px solid var(--line);padding:10px 18px;display:flex;fle
       if (d.type === 'UtteranceEnd') return flush();
       if (d.type !== 'Results') return;
       const t = (d.channel && d.channel.alternatives[0] && d.channel.alternatives[0].transcript) || '';
-      if (d.is_final) { if (t) dg.buf += (dg.buf ? ' ' : '') + t; if (d.speech_final) flush(); say('Listening… (Deepgram)'); }
-      else if (t) say('🎙 <b>' + esc(dg.buf + ' ' + t) + '</b>');
+      if (d.is_final) { if (t) dg.buf += (dg.buf ? ' ' : '') + t; if (d.speech_final) flush(); say('Listening…'); }
+      else if (t) say('Hearing: <b>' + esc(dg.buf + ' ' + t) + '</b>');
     };
-    ws.onclose = () => { if (listening && dg && dg.ws === ws) { flush(); const was = dg.opened; teardown(); listening = false; if (was) { say('Connection dropped — reconnecting…'); startDeepgram(); } else { say('Could not connect to Deepgram. Using the browser engine.'); startBrowser(); } } };
+    ws.onclose = () => { if (listening && dg && dg.ws === ws) { flush(); const was = dg.opened; teardown(); listening = false; if (was) { say('The connection dropped. Reconnecting…'); startDeepgram(); } else { say('Could not connect. Using basic recognition.'); startBrowser(); } } };
     ws.onerror = () => {};
   }
   function teardown() {
@@ -331,7 +359,7 @@ dialog .foot{border-top:1px solid var(--line);padding:10px 18px;display:flex;fle
   function startListening() { return $('eng').value === 'dg' ? startDeepgram() : startBrowser(); }
   function startBrowser() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { say('Speech recognition is not supported in this browser. Use Chrome or Edge.'); return; }
+    if (!SR) { say('This browser cannot take dictation. Please use Chrome or Edge.'); return; }
     rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = S.lang;
     rec.onresult = (e) => {
       let interim = '';
@@ -339,15 +367,15 @@ dialog .foot{border-top:1px solid var(--line);padding:10px 18px;display:flex;fle
         const r = e.results[i];
         if (r.isFinal) handle(r[0].transcript); else interim += r[0].transcript;
       }
-      say(interim ? '🎙 <b>' + esc(interim) + '</b>' : 'Listening…');
+      say(interim ? 'Hearing: <b>' + esc(interim) + '</b>' : 'Listening…');
     };
-    rec.onerror = (e) => { if (e.error === 'not-allowed') { say('Microphone blocked. Allow microphone access for this page.'); listening = false; $('mic').classList.remove('on'); } };
+    rec.onerror = (e) => { if (e.error === 'not-allowed') { say('The microphone is blocked. Allow it in your browser and try again.'); listening = false; $('mic').classList.remove('on'); } };
     rec.onend = () => { if (listening) { try { rec.start(); } catch (e) {} } };
     listening = true; rec.start();
-    $('mic').classList.add('on'); $('mic').textContent = '⏹ Stop dictation'; say('Listening…');
+    $('mic').classList.add('on'); $('mic').textContent = 'Stop dictation'; say('Listening…');
     if (!page.lastElementChild) page.appendChild(mk('point')); focusEnd(active());
   }
-  function stopListening() { const d = dg; if (d && d.buf.trim()) { const t = d.buf; d.buf = ''; handle(t); } listening = false; teardown(); try { rec && rec.stop(); } catch (e) {} $('mic').classList.remove('on'); $('mic').textContent = '🎤 Start dictation'; say('Stopped.'); }
+  function stopListening() { const d = dg; if (d && d.buf.trim()) { const t = d.buf; d.buf = ''; handle(t); } listening = false; teardown(); try { rec && rec.stop(); } catch (e) {} $('mic').classList.remove('on'); $('mic').textContent = 'Start dictation'; say('Dictation stopped.'); }
 
   // ---------- export ----------
   function exportHtml() {
@@ -379,7 +407,7 @@ div.Section1{page:Section1}body{font-family:"${S.font}";font-size:${S.size}pt}p{
     a.download = 'draft-' + new Date().toISOString().slice(0, 10) + '.doc'; a.click();
   };
   $('prn').onclick = () => window.print();
-  $('clr').onclick = () => { if (confirm('Clear the page and start a new draft?')) { flushDisk(); S.file = null; page.innerHTML = ''; page.appendChild(mk('point')); S.detected = null; history = []; save(); } };
+  $('clr').onclick = () => { if (confirm('Start a new draft? The page will be cleared.')) { flushDisk(); S.file = null; page.innerHTML = ''; page.appendChild(mk('point')); S.detected = null; history = []; save(); } };
   page.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); newPara(e.ctrlKey ? 'para' : 'point'); save(); }
   });
@@ -388,9 +416,9 @@ div.Section1{page:Section1}body{font-family:"${S.font}";font-size:${S.size}pt}p{
 
   $('eng').onchange = () => { S.eng = $('eng').value; if (listening) { stopListening(); startListening(); } save(); };
   fetch('/api/status').then((r) => r.json()).then((j) => {
-    if (!j.deepgram) { $('eng').value = 'br'; $('eng').querySelector('[value=dg]').disabled = true; say('No Deepgram key found in .env — using the free browser engine.'); }
+    if (!j.deepgram) { $('eng').value = 'br'; $('eng').querySelector('[value=dg]').disabled = true; say('Ready. Using basic recognition.'); }
     else if (S.eng) $('eng').value = S.eng;
-  }).catch(() => { $('eng').value = 'br'; $('eng').querySelector('[value=dg]').disabled = true; say('Open the app via <b>node server.js</b> (http://localhost:8765) to use Deepgram.'); });
+  }).catch(() => { $('eng').value = 'br'; $('eng').querySelector('[value=dg]').disabled = true; say('Ready. Using basic recognition.'); });
   try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { Object.assign(S, d.S); page.innerHTML = d.html || ''; } } catch (e) {}
   if (!page.children.length) page.appendChild(mk('point'));
   renumber(); applySettings();
@@ -402,13 +430,13 @@ div.Section1{page:Section1}body{font-family:"${S.font}";font-size:${S.size}pt}p{
   $('go').onclick = async () => {
     if (canFolder()) {
       if (!dir) { if (!(await chooseFolder())) return info(); }
-      else if (!allowed) { try { allowed = await permit(dir, true); } catch (e) {} if (!allowed) return info(); state('📁 ' + dir.name); flushDisk(); }
+      else if (!allowed) { try { allowed = await permit(dir, true); } catch (e) {} if (!allowed) return info(); state('Saving to ' + dir.name); flushDisk(); }
     }
     $('help').close();
   };
   (async () => {
     if (canFolder()) { try { dir = (await idb('readonly', (s) => s.get('dir'))) || null; if (dir) allowed = await permit(dir, false); } catch (e) {} }
-    info(); if (allowed) state('📁 ' + dir.name);
+    info(); if (allowed) state('Saving to ' + dir.name);
     $('help').showModal();
   })();
 })();
