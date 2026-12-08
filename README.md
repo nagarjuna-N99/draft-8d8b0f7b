@@ -10,6 +10,12 @@ Dictate legal drafts in English. Handles voice commands, legal spelling and word
 
 Without a key the app uses the browser's free speech recognition.
 
+## Read Me and auto-save
+
+A Read Me popup opens with the app (also on the **Read Me** button). On first use, choose a folder; each draft is
+auto-saved there as a `.doc`. Needs Chrome or Edge on a computer. The browser may ask you to allow saving again
+after reopening.
+
 ## Voice commands
 
 - `next point`, `next paragraph`, `new line`, `centre heading`

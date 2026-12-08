@@ -27,19 +27,24 @@ main{display:flex;gap:16px;padding:16px;align-items:flex-start;justify-content:c
 #page p.heading{text-align:center;font-weight:700;text-decoration:underline;text-indent:0}
 #page p.plain{text-indent:0;text-align:left}
 #page p.point::before{content:attr(data-n) "\00a0\00a0"}
-aside{width:260px;background:var(--ui);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:12.5px;line-height:1.5;position:sticky;top:70px}
-aside h3{margin:0 0 6px;font-size:13px}aside code{background:var(--bg);padding:1px 4px;border-radius:4px}
-aside ul{padding-left:16px;margin:4px 0 10px}
+dialog{width:min(640px,94vw);max-height:90vh;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--ui);color:var(--ink);line-height:1.55}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#0008}
+dialog h2{margin:0;padding:12px 18px;border-bottom:1px solid var(--line);font-size:17px}
+dialog .body{overflow:auto;padding:4px 18px}dialog h3{margin:10px 0 4px;font-size:13px}
+dialog ul{padding-left:18px;margin:4px 0 10px}dialog code{background:var(--bg);padding:1px 4px;border-radius:4px}
+dialog .foot{border-top:1px solid var(--line);padding:10px 18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#folderInfo{flex:1 1 100%;font-size:12.5px}button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+#saveState{font-size:12px;color:var(--mut)}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:6px 14px;border-radius:20px;opacity:0;transition:.2s;pointer-events:none}
 #toast.show{opacity:.92}
-@media (max-width:1100px){aside{display:none}}
-@media print{header,aside,#toast{display:none}body{background:#fff}main{padding:0;display:block}
+@media print{header,dialog,#toast{display:none!important}body{background:#fff}main{padding:0;display:block}
   #page{box-shadow:none;width:auto;min-height:0;padding:0}}
 </style>
 <style id="pageRule"></style>
 </head>
 <body>
 <header>
+  <button id="readme">📖 Read Me</button>
   <button id="mic">🎤 Start dictation</button>
   <select id="lang" title="Speech language">
     <option value="en-IN">English (India)</option>
@@ -64,6 +69,8 @@ aside ul{padding-left:16px;margin:4px 0 10px}
   <label>T <input id="top" type="number" step="0.1" min="0.5"></label>
   <label>B <input id="bottom" type="number" step="0.1" min="0.5"></label>
   <span style="flex:1"></span>
+  <button id="folder" title="Choose where drafts are saved">📁 Folder</button>
+  <span id="saveState"></span>
   <button id="exp">⬇ Word (.doc)</button>
   <button id="prn">🖨 PDF / Print</button>
   <button id="clr">New</button>
@@ -71,7 +78,17 @@ aside ul{padding-left:16px;margin:4px 0 10px}
 </header>
 <main>
   <div id="wrap"><div id="page" contenteditable="true" spellcheck="true" lang="en-IN"></div></div>
-  <aside>
+</main>
+<dialog id="help" aria-labelledby="helpTitle">
+  <h2 id="helpTitle">Read Me</h2>
+  <div class="body">
+    <h3>Getting started</h3>
+    <ul>
+      <li>The first time, choose the folder on this computer where drafts are to be saved.</li>
+      <li>Click <b>Start dictation</b>, allow the microphone, and speak.</li>
+      <li>Every draft is saved to your folder automatically as a Word (.doc) file. <b>New</b> starts a new file.</li>
+      <li>Edit a draft here in the app. Changes made to the saved file in Word are overwritten by the next auto-save.</li>
+    </ul>
     <h3>Say these</h3>
     <ul>
       <li><code>next point</code> new numbered paragraph</li>
@@ -95,8 +112,14 @@ aside ul{padding-left:16px;margin:4px 0 10px}
       <li>Page setting from document type (change any value to override)</li>
     </ul>
     <p style="color:var(--mut)">Commands work in English. Check page settings against the court's rules before filing.</p>
-  </aside>
-</main>
+  </div>
+  <div class="foot">
+    <div id="folderInfo"></div>
+    <button id="skip">Continue without folder</button>
+    <button id="pick">Choose folder</button>
+    <button id="go" class="primary">Start drafting</button>
+  </div>
+</dialog>
 <div id="toast"></div>
 <script src="engine.js"></script>
 <script>
@@ -114,7 +137,56 @@ aside ul{padding-left:16px;margin:4px 0 10px}
   const say = (h) => { $('status').innerHTML = h; };
   const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ S, html: page.innerHTML })); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ S, html: page.innerHTML })); } catch (e) {} scheduleDisk(); }
+
+  // ---------- auto-save to a folder on this device (Chrome / Edge) ----------
+  const canFolder = () => !!window.showDirectoryPicker;
+  let dir = null, allowed = false, timer = null, queue = Promise.resolve();
+  const newName = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0');
+    return `draft-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.doc`; };
+  const idb = (mode, fn) => new Promise((ok, no) => {
+    const o = indexedDB.open('avd', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('kv');
+    o.onerror = () => no(o.error);
+    o.onsuccess = () => { const t = o.result.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => { o.result.close(); ok(q.result); }; t.onerror = () => no(t.error); };
+  });
+  const state = (m) => { $('saveState').textContent = m; };
+  function info() {
+    $('folderInfo').textContent = !canFolder() ? 'This browser cannot save to a folder. Use Chrome or Edge on a computer, or the Word button.'
+      : !dir ? 'No folder chosen yet. Click "Start drafting" to choose one.'
+      : allowed ? 'Drafts are saved to the folder "' + dir.name + '".'
+      : 'Folder "' + dir.name + '": click "Start drafting" and allow saving.';
+    $('pick').hidden = !canFolder(); $('skip').hidden = !canFolder() || (!!dir && allowed);
+    $('pick').textContent = dir ? 'Change folder' : 'Choose folder';
+    if (!dir || !allowed) state('⚠ Not saving to a folder');
+  }
+  function scheduleDisk() { if (!dir || !allowed) return; clearTimeout(timer); state('Saving…'); timer = setTimeout(flushDisk, 800); }
+  function flushDisk() {
+    clearTimeout(timer); timer = null;
+    if (!dir || !allowed || !page.textContent.trim()) { if (dir && allowed) state('📁 ' + dir.name); return; }
+    if (!S.file) { S.file = newName(); save(); return; }
+    const target = dir, name = S.file, html = exportHtml(); // capture now, write in order
+    queue = queue.then(async () => {
+      const f = await target.getFileHandle(name, { create: true });
+      const w = await f.createWritable(); await w.write(new Blob(['\ufeff', html])); await w.close();
+      state('✔ Saved ' + target.name + '/' + name);
+    }).catch(() => state('⚠ Could not save — click 📁 Folder'));
+  }
+  async function permit(h, ask) {
+    if (!h.queryPermission) return true;
+    const o = { mode: 'readwrite' };
+    if (await h.queryPermission(o) === 'granted') return true;
+    return ask ? (await h.requestPermission(o)) === 'granted' : false;
+  }
+  async function chooseFolder() {
+    try {
+      const h = await window.showDirectoryPicker({ id: 'drafts', mode: 'readwrite' });
+      if (!(await permit(h, true))) return false;
+      dir = h; allowed = true; try { await idb('readwrite', (s) => s.put(h, 'dir')); } catch (e) {}
+      info(); state('📁 ' + dir.name); flushDisk(); return true;
+    } catch (e) { return false; }
+  }
+  window.addEventListener('beforeunload', (e) => { if (timer) { flushDisk(); e.preventDefault(); e.returnValue = ''; } });
   function snap() { history.push(page.innerHTML); if (history.length > 60) history.shift(); }
 
   // ---------- paragraphs ----------
@@ -307,7 +379,7 @@ div.Section1{page:Section1}body{font-family:"${S.font}";font-size:${S.size}pt}p{
     a.download = 'draft-' + new Date().toISOString().slice(0, 10) + '.doc'; a.click();
   };
   $('prn').onclick = () => window.print();
-  $('clr').onclick = () => { if (confirm('Clear the page and start a new draft?')) { page.innerHTML = ''; page.appendChild(mk('point')); S.detected = null; history = []; save(); } };
+  $('clr').onclick = () => { if (confirm('Clear the page and start a new draft?')) { flushDisk(); S.file = null; page.innerHTML = ''; page.appendChild(mk('point')); S.detected = null; history = []; save(); } };
   page.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); newPara(e.ctrlKey ? 'para' : 'point'); save(); }
   });
@@ -322,6 +394,23 @@ div.Section1{page:Section1}body{font-family:"${S.font}";font-size:${S.size}pt}p{
   try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { Object.assign(S, d.S); page.innerHTML = d.html || ''; } } catch (e) {}
   if (!page.children.length) page.appendChild(mk('point'));
   renumber(); applySettings();
+
+  $('readme').onclick = () => { info(); $('help').showModal(); };
+  $('folder').onclick = () => { if (canFolder()) chooseFolder(); else { info(); $('help').showModal(); } };
+  $('pick').onclick = chooseFolder;
+  $('skip').onclick = () => $('help').close();
+  $('go').onclick = async () => {
+    if (canFolder()) {
+      if (!dir) { if (!(await chooseFolder())) return info(); }
+      else if (!allowed) { try { allowed = await permit(dir, true); } catch (e) {} if (!allowed) return info(); state('📁 ' + dir.name); flushDisk(); }
+    }
+    $('help').close();
+  };
+  (async () => {
+    if (canFolder()) { try { dir = (await idb('readonly', (s) => s.get('dir'))) || null; if (dir) allowed = await permit(dir, false); } catch (e) {} }
+    info(); if (allowed) state('📁 ' + dir.name);
+    $('help').showModal();
+  })();
 })();
 </script>
 </body>
