@@ -22,7 +22,7 @@
     recipt: 'receipt', occured: 'occurred', occurence: 'occurrence', seperate: 'separate', seperately: 'separately',
     definately: 'definitely', neccessary: 'necessary', necesary: 'necessary', accomodation: 'accommodation',
     sucessful: 'successful', succesful: 'successful', untill: 'until', thier: 'their', teh: 'the', adn: 'and',
-    wich: 'which', whcih: 'which', becuase: 'because', beacuse: 'because', therfore: 'therefore', therefor: 'therefore',
+    wich: 'which', whcih: 'which', becuase: 'because', beacuse: 'because', therfore: 'therefore',
     hereinabove: 'hereinabove', herein: 'herein', wherein: 'wherein', thereof: 'thereof',
     aforsaid: 'aforesaid', aforesaid: 'aforesaid', aforementoned: 'aforementioned', afore_mentioned: 'aforementioned',
     petion: 'petition', petiton: 'petition', writ: 'writ', mandamous: 'mandamus', mandamas: 'mandamus',
@@ -61,7 +61,7 @@
   // ---- 2. Phrase-level legal formatting --------------------------------------
   const ABBR_LETTERS = ['wp', 'os', 'ia', 'cc', 'sc', 'as', 'ca', 'cp', 'mp', 'rp', 'sa', 'fa', 'oa', 'lpa'];
   const abbrRegexes = ABBR_LETTERS.map((a) => {
-    const re = new RegExp('\\b' + a.split('').map((l) => l + '\\.?').join('\\s?') + '\\s*(?=(?:no\\b|number\\b|\\d))', 'gi');
+    const re = new RegExp('\\b' + a.split('').map((l) => l + '\\.?').join('\\s?') + '\\s*(?=(?:no\\b|number\\b' + (a === 'as' ? '' : '|\\d') + '))', 'gi');
     return [re, a.toUpperCase().split('').join('.') + '. '];
   });
 
@@ -120,6 +120,7 @@
     let t = String(text || '');
     // order matters: abbreviations first
     for (const [re, rep] of abbrRegexes) t = t.replace(re, rep);
+    t = t.replace(/\b((?:[A-Z]\.){2,3}) (?:number|no\.?)\s*(?=\d)/g, '$1 No. ');
     for (const [re, rep] of PHRASES) t = t.replace(re, rep);
     // misspellings (keeps leading capital if the original had one)
     t = t.replace(/[A-Za-z][A-Za-z']*/g, (w) => {
@@ -261,7 +262,7 @@
 
   // ---- 6. Spell checker (word list in words.txt, most common words first) ------
   const Spell = (() => {
-    let rank = null;
+    let rank = null, TOP = 4100; // TOP = how many of the first lines are the commonest words
     const extra = new Set();
     const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
     const LEGAL = ["hon'ble", 'hereinabove', 'hereinafter', 'hereunder', 'hereto', 'thereto', 'thereof', 'whereof', 'whereas',
@@ -275,7 +276,8 @@
     }
     function load(text) {
       rank = new Map(); const a = text.split('\n');
-      for (let i = 0; i < a.length; i++) rank.set(a[i], i);
+      if (a[0].indexOf('#top=') === 0) TOP = +a[0].slice(5) || TOP;
+      for (let i = 1; i < a.length; i++) rank.set(a[i], i);
       addWords(LEGAL); addWords(KEYTERMS); addWords(CAPWORDS); addWords(Object.values(WORDFIX));
     }
     const ready = () => !!rank;
@@ -310,7 +312,6 @@
       w = w.toLowerCase();
       const c = ranked(edits1(w));
       if (c.length === 1) return c[0];
-      const TOP = 4100; // the first block of words in words.txt is the commonest
       const swaps = c.filter((x) => { for (let i = 0; i < w.length - 1; i++) if (w.slice(0, i) + w[i + 1] + w[i] + w.slice(i + 2) === x) return true; return false; });
       const top = c.filter((x) => rk(x) < TOP);
       return swaps.length === 1 && top.length <= 1 && (top.length === 0 || top[0] === swaps[0]) ? swaps[0] : null;
@@ -328,7 +329,7 @@
         const capital = w[0] !== w[0].toLowerCase();
         if (capital && !start) continue;
         if (known(w) || (skip && skip.has(w.toLowerCase()))) continue;
-        let f = capital ? null : fix(w);
+        const f = capital || w.indexOf("'") >= 0 ? null : fix(w);
         out.push({ start: s, end: e, word: w, fix: f ? matchCase(w, f) : null });
       }
       return out;

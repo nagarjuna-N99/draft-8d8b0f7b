@@ -1,3 +1,4 @@
+#top=4465
 abilities
 ability
 ability's
@@ -232,6 +233,7 @@ are
 area
 area's
 areas
+aren't
 argue
 argued
 argues
@@ -526,6 +528,7 @@ calls
 came
 campaign
 can
+can't
 candidate
 cannot
 capable
@@ -880,6 +883,7 @@ cost's
 costing
 costs
 could
+couldn't
 council
 count
 count's
@@ -1087,6 +1091,7 @@ devotes
 devoting
 dictionary
 did
+didn't
 die
 died
 dies
@@ -1181,10 +1186,12 @@ documents
 doe
 doe's
 does
+doesn't
 dog
 doing
 dollar
 domain
+don't
 done
 door
 door's
@@ -1800,6 +1807,7 @@ has
 hat
 hate
 have
+haven't
 having
 he
 he's
@@ -2087,6 +2095,7 @@ irritated
 irritates
 irritating
 is
+isn't
 isolate
 isolated
 isolates
@@ -4021,6 +4030,7 @@ thereby
 therefore
 these
 they
+they're
 thin
 thing
 thing's
@@ -4304,6 +4314,7 @@ warning
 warns
 was
 wash
+wasn't
 waste
 wasted
 wastes
@@ -4396,6 +4407,7 @@ woman's
 women
 won
 won's
+won't
 wonder
 wondered
 wonderful
@@ -4428,6 +4440,7 @@ worth
 worthwhile
 worthy
 would
+wouldn't
 write
 writer
 writes
@@ -4443,6 +4456,7 @@ yes
 yesterday
 yet
 you
+you're
 young
 young's
 your
@@ -13413,6 +13427,7 @@ ailments
 ails
 aimless
 aimlessly
+ain't
 air's
 airborne
 aired
@@ -29286,6 +29301,7 @@ hysteric's
 hysterically
 hysterics
 hysterics's
+i'm
 ice's
 iceberg
 iceberg's
@@ -32708,6 +32724,7 @@ lyre's
 lyres
 lyrical
 ma
+ma'am
 ma's
 macabre
 macaroni
@@ -35404,6 +35421,7 @@ nylon's
 nymph
 nymph's
 nymphs
+o'clock
 oaf
 oaf's
 oafs
@@ -49989,6 +50007,7 @@ wayside
 wayside's
 waysides
 wayward
+we're
 weaken
 weakened
 weakening
@@ -53594,9 +53613,11 @@ gyps
 gypsies
 gypsy
 gypsy's
+h'm
 haberdasheries
 haberdashery
 haberdashery's
+hadn't
 haemophiliac
 haemophiliac's
 haemophiliacs
@@ -53676,6 +53697,7 @@ harmonization
 harmonization's
 hashish
 hashish's
+hasn't
 hatchback
 hatchback's
 hatchbacks
@@ -53687,6 +53709,8 @@ hazelnut's
 hazelnuts
 hazing's
 hazings
+he'd
+he'll
 headband
 headband's
 headbands
@@ -53908,6 +53932,9 @@ hypothetically
 hysterectomies
 hysterectomy
 hysterectomy's
+i'd
+i'll
+i've
 icebox
 icebox's
 iceboxes
@@ -54137,6 +54164,8 @@ irreparably
 irresistibly
 irresponsibly
 irreverently
+it'd
+it'll
 italics's
 itchiness
 itchiness's
@@ -54808,6 +54837,7 @@ munition's
 munitions
 musing's
 musings
+mustn't
 mutability
 mutability's
 mutable
@@ -56355,6 +56385,8 @@ shamelessly
 shantytown
 shantytown's
 shantytowns
+she'd
+she'll
 shelving's
 shenanigan
 shenanigan's
@@ -56401,6 +56433,7 @@ shortsighted
 shortwave
 shortwave's
 shortwaves
+shouldn't
 showbiz
 showbiz's
 showmanship
@@ -57081,6 +57114,9 @@ theoretician's
 theoreticians
 thereabout
 thermonuclear
+they'd
+they'll
+they've
 thingamajig
 thingamajig's
 thingamajigs
@@ -57573,6 +57609,9 @@ waterbeds
 waters's
 waxiness
 waxiness's
+we'd
+we'll
+we've
 weaponry's
 website
 website's
@@ -57592,6 +57631,7 @@ welsh
 welshed
 welshes
 welshing
+weren't
 westbound
 westerner
 westerner's
@@ -57625,7 +57665,11 @@ whiplash's
 whiplashes
 whipping's
 whippings
+who'd
+who'll
+who're
 who's
+who've
 whodunit
 whodunit's
 whodunits
@@ -57700,11 +57744,13 @@ worksheet
 worksheet's
 worksheets
 worryings
+would've
 wrongful
 wrongfully
 wryly
 xenophobia's
 xenophobic
+y'all
 yarmulke
 yarmulke's
 yarmulkes
@@ -57721,6 +57767,9 @@ yeps
 yest
 yippee
 yo
+you'd
+you'll
+you've
 yuckier
 yuckiest
 yucky
@@ -62693,6 +62742,7 @@ cottonseeds
 cotyledon
 cotyledon's
 cotyledons
+could've
 councilman
 councilman's
 councilmen
@@ -64753,6 +64803,7 @@ dyspepsia's
 dyspeptic
 dyspeptic's
 dyspeptics
+e'er
 eaglet
 eaglet's
 eaglets
@@ -72000,6 +72051,7 @@ navigability's
 naysayer
 naysayer's
 naysayers
+ne'er
 nearness
 nearness's
 neath
@@ -72016,6 +72068,7 @@ neediness
 neediness's
 needlepoint
 needlepoint's
+needn't
 nefarious
 nefariously
 nefariousness
@@ -72451,6 +72504,7 @@ nutritionists
 nutritive
 nuttiness
 nuttiness's
+o'er
 oafish
 oaken
 oakum
@@ -77427,6 +77481,7 @@ shambling
 shamefaced
 shamefulness
 shamefulness's
+shan't
 shandy
 shanghai
 shanghaied
@@ -77627,6 +77682,7 @@ shortsightedness's
 shortstop
 shortstop's
 shortstops
+should've
 shovelful
 shovelful's
 shovelfuls
@@ -78296,6 +78352,7 @@ sot
 sot's
 sots
 sottish
+sou'wester
 sough
 sough's
 soughed
@@ -93705,6 +93762,7 @@ dystonia
 dystopi
 dystopia
 dystopian
+e'en
 eared
 easement
 easement's
@@ -94000,6 +94058,7 @@ enthrallment
 enthrallment's
 enthralment
 enthralment's
+entr'acte
 entrained
 entrancement
 entrancement's
@@ -95737,6 +95796,8 @@ houselights's
 houseparent
 houseparent's
 houseparents
+how'd
+how're
 howbeit
 hoyden
 hoyden's
@@ -97233,6 +97294,7 @@ mawkishness's
 maxi
 maxi's
 maxis
+mayn't
 mayst
 mealiness
 mealiness's
@@ -97461,6 +97523,8 @@ midrib
 midrib's
 midribs
 midships
+might've
+mightn't
 mignonette
 mignonette's
 mignonettes
@@ -97835,6 +97899,7 @@ muskies
 muskox
 muskox's
 muskoxen
+must've
 mustachio
 mustachio's
 mustachios
@@ -98305,6 +98370,7 @@ nonworking
 nonyielding
 noontide
 noontide's
+nor'easter
 norther
 norther's
 northers
@@ -98606,6 +98672,7 @@ osteopathic
 oubliette
 oubliette's
 oubliettes
+oughtn't
 outargue
 outargued
 outargues
@@ -101074,6 +101141,7 @@ salutatorians
 salutatory
 samarium
 samarium's
+san'a
 sanctimoniousness's
 sanctimony
 sanctimony's
@@ -102492,6 +102560,8 @@ thane's
 thanes
 thanklessness
 thanklessness's
+that'd
+that'll
 theatricality's
 theatricals's
 theatrics
@@ -103976,6 +104046,7 @@ whoopers
 whoreish
 whorish
 whoso
+why'd
 widemouthed
 widener
 widener's
@@ -105561,6 +105632,7 @@ amylum
 amylums
 amyotonia
 amyotonias
+an't
 ana
 anabaena
 anabantid
@@ -108405,6 +108477,7 @@ boxthorn
 boxthorns
 boyar
 boyla
+br'er
 brabble
 brabbled
 brabbles
@@ -108862,6 +108935,7 @@ byssus
 byssuses
 bystreet
 bytecode
+ca'canny
 cabalism
 cabalist
 cabalistic
@@ -118887,6 +118961,7 @@ gyrostatic
 gyrostatics
 gyrus
 gyruses
+ha'penny
 haaf
 haar
 habanera
@@ -125479,6 +125554,7 @@ myxoma
 myxomatoses
 myxomycete
 myxomycetes
+n'importe
 nacred
 naevi
 naevus
@@ -126122,6 +126198,7 @@ nonwoven
 noodlehead
 noons
 noplace
+nor'wester
 noradrenalin
 noradrenaline
 norepinephrine
@@ -130177,6 +130254,7 @@ proximally
 proximately
 proximation
 proximo
+prud'hon
 pruinose
 prunella
 prunelle
@@ -132587,6 +132665,7 @@ scholasticisms
 scholiast
 scholium
 schoolfriend
+schoolma'am
 schoolman
 schoolmen
 schorl
@@ -135784,6 +135863,7 @@ systemizing
 syzygial
 syzygies
 syzygy
+ta'en
 tabanid
 tabard
 tabards
@@ -139499,6 +139579,8 @@ wharfage
 wharfages
 wharfinger
 wharve
+whate'er
+whatsoe'er
 wheatear
 wheatears
 wheatworm
@@ -139515,6 +139597,8 @@ wheen
 wheezer
 whenas
 whencesoever
+whene'er
+where'er
 whereabout
 wherefrom
 whereinto
