@@ -17,6 +17,7 @@ textarea{display:block;width:100%;margin-top:3px;resize:vertical;font-size:14px}
 .stack button{display:block;width:100%;margin-top:8px;text-align:left}
 .row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.row>div{flex:1;min-width:0}.row small{color:var(--mut)}
 .tick{color:#2f6b3a;font-weight:700}
+#meter{height:8px;background:var(--line);border-radius:4px;margin-top:10px;overflow:hidden}#meter i{display:block;height:100%;width:0;background:var(--brass);transition:width .1s}
 #practice{position:fixed;right:18px;bottom:18px;width:min(340px,92vw);background:var(--ui);border:1px solid var(--line);border-top:4px solid var(--brass);border-radius:10px;padding:12px 16px 14px;box-shadow:0 10px 30px #0004;z-index:6}
 #practice h3{margin:0 0 8px;font:600 16px Georgia,serif}#practice ol{margin:0 0 10px;padding-left:20px}#practice li{margin-bottom:5px;color:var(--mut)}
 #practice li.cur{color:var(--ink);font-weight:600}#practice li.done{text-decoration:line-through}
@@ -98,6 +99,9 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     <h2>Voice</h2>
     <label>Accent <select id="lang"><option value="en-IN">Indian English</option><option value="en-GB">British English</option></select></label>
     <label>Recognition <select id="eng"><option value="dg">High accuracy</option><option value="br">Basic (free)</option></select></label>
+    <label>Noise reduction <select id="noise"><option value="off">Off</option><option value="normal">Normal</option><option value="strong">Strong</option></select></label>
+    <div id="meter" title="Microphone level"><i></i></div>
+    <p id="meterNote" style="font-size:12px;color:var(--mut);margin:6px 0 0">The level bar and tips work in High accuracy mode.</p>
     <label>Your Deepgram key (for high accuracy) <input id="dgkey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste key here"></label>
     <div class="pair"><button id="keysave" style="margin-top:8px">Save key</button><button id="keydel" style="margin-top:8px">Remove</button></div>
     <p id="keyinfo" style="font-size:12px;color:var(--mut);margin:8px 0 0"></p>
@@ -156,6 +160,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     <h3>To keep other sounds out of your draft</h3>
     <ol>
       <li>Use a headset or keep the microphone close to you. This makes the biggest difference.</li>
+      <li>Under Voice, keep <b>Noise reduction</b> on Normal. Choose Strong in a noisy room, or Off if your voice is being cut. The bar under it shows your microphone level, with a tip if you are too quiet or the room is too noisy. These work in High accuracy mode only.</li>
       <li>When someone else speaks, say <b>stop listening</b> or press <b>Stop dictation</b>.</li>
       <li>If a stray phrase gets typed, say <b>scratch that</b> to remove it.</li>
     </ol>
@@ -383,7 +388,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     st.setProperty('--font', `"${S.font}", serif`); st.setProperty('--fs', S.size + 'pt'); st.setProperty('--ls', S.spacing);
     st.setProperty('--ml', S.left + 'cm'); st.setProperty('--mr', S.right + 'cm'); st.setProperty('--mt', S.top + 'cm'); st.setProperty('--mb', S.bottom + 'cm');
     ['font', 'size', 'spacing', 'left', 'right', 'top', 'bottom'].forEach((k) => { $(k).value = S[k]; });
-    $('type').value = S.type; $('lang').value = S.lang;
+    $('type').value = S.type; $('lang').value = S.lang; $('noise').value = S.noise || 'normal';
     $('pageRule').textContent = `@page{size:A4;margin:${S.top}cm ${S.right}cm ${S.bottom}cm ${S.left}cm;@bottom-center{content:counter(page);font:10pt "${S.font}"}}`;
     save();
   }
@@ -400,7 +405,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   let spellLog = [], spellFlags = [], spellView = [];
   E.Spell.addWords(myWordsFlat());
   function myWordsFlat() { return myWords.reduce((a, w) => a.concat(w), []); }
-  fetch('words.txt').then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => E.Spell.load(t)).catch(() => {});
+  fetch('words.txt').then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => { if (t.length > 500000 && t.indexOf('\nthe\n') > 0) E.Spell.load(t); }).catch(() => {});
   function autoSpell(from) {
     if (!E.Spell.ready() || practice) return 0;
     let n = 0; const kids = [...page.children];
@@ -510,7 +515,8 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
       if (!r.ok) throw new Error(j.error || r.status); auth = ['bearer', j.token];
     } catch (e) { say('High accuracy is unavailable just now. Using basic recognition.'); return startBrowser(); }
     let stream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); }
+    const cfg = E.NOISE[S.noise] || E.NOISE.normal;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: cfg.ns, autoGainControl: true } }); }
     catch (e) { say('The microphone is blocked. Allow it in your browser and try again.'); return; }
 
     const q = new URLSearchParams({ model: 'nova-3', language: lang, smart_format: 'true', interim_results: 'true',
@@ -528,15 +534,28 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
       dg.opened = true; say('Listening…');
       const code = 'class P extends AudioWorkletProcessor{process(i){const c=i[0][0];if(c)this.port.postMessage(c.slice());return true}}registerProcessor("p",P)';
       await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
-      const src = ctx.createMediaStreamSource(stream); const node = new AudioWorkletNode(ctx, 'p'); src.connect(node); dg.node = node;
-      let acc = [];
+      const src = ctx.createMediaStreamSource(stream); const node = new AudioWorkletNode(ctx, 'p'); dg.node = node;
+      // Filter out low rumble and even out loud peaks before the audio is sent.
+      let last = src;
+      if (cfg.hp) {
+        const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = cfg.hp; last.connect(hp); last = hp;
+        const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -24; comp.knee.value = 30; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.25;
+        last.connect(comp); last = comp;
+      }
+      last.connect(node);
+      const gate = E.makeGate(cfg); let acc = [], prev = null, prevOpen = false, chunks = 0, smooth = 0;
       node.port.onmessage = (e) => {
-        const f = e.data; let sum = 0; for (let i = 0; i < f.length; i++) sum += f[i] * f[i];
-        if (Math.sqrt(sum / f.length) > 0.012) dg.lastSound = Date.now();
-        acc.push(f); if (acc.length < 16) return; // ~128 ms
-        const n = acc.reduce((a, b) => a + b.length, 0); const out = new Int16Array(n); let o = 0;
-        for (const b of acc) for (let i = 0; i < b.length; i++) out[o++] = Math.max(-1, Math.min(1, b[i])) * 0x7fff;
-        acc = []; if (ws.readyState === 1) ws.send(out.buffer);
+        acc.push(e.data); if (acc.length < 16) return; // ~128 ms
+        const n = acc.reduce((a, b) => a + b.length, 0); const out = new Int16Array(n); let o = 0, sum = 0;
+        for (const b of acc) for (let i = 0; i < b.length; i++) { out[o++] = Math.max(-1, Math.min(1, b[i])) * 0x7fff; sum += b[i] * b[i]; }
+        acc = []; const rms = Math.sqrt(sum / n), g = gate.step(rms);
+        if (rms > 0.012) dg.lastSound = Date.now();
+        // Send the previous chunk one step late, so the start of a word is never cut off by the gate.
+        if (prev && ws.readyState === 1) ws.send((prevOpen || g.voiced ? prev : new Int16Array(prev.length)).buffer);
+        prev = out; prevOpen = g.open;
+        // level bar and a plain-words note
+        smooth = Math.max(Math.sqrt(rms) * 2.2, smooth * 0.7); $('meter').firstElementChild.style.width = Math.min(100, smooth * 100) + '%';
+        if (++chunks > 40 && chunks % 16 === 0 && cfg.gate) { const v = E.levelNote(gate.peak, gate.floor); $('meterNote').textContent = v.text; $('meterNote').style.color = v.ok ? 'var(--mut)' : 'var(--red)'; }
         if (Date.now() - dg.lastSound > 20000) { stopListening(); say('Paused after 20 seconds of silence. Press Start dictation to continue.'); }
       };
     };
@@ -544,7 +563,12 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
       const d = JSON.parse(m.data);
       if (d.type === 'UtteranceEnd') return flush();
       if (d.type !== 'Results') return;
-      const t = (d.channel && d.channel.alternatives[0] && d.channel.alternatives[0].transcript) || '';
+      const alt = d.channel && d.channel.alternatives[0];
+      let t = (alt && alt.transcript) || '';
+      if (d.is_final && alt && alt.words && cfg.conf) {
+        const f = E.filterWords(alt.words, cfg.conf);
+        if (f.dropped) { t = f.text; toast('Left out ' + f.dropped + ' unclear word' + (f.dropped > 1 ? 's' : ''), 2200); }
+      }
       if (d.is_final) { if (t) dg.buf += (dg.buf ? ' ' : '') + t; if (d.speech_final) flush(); say('Listening…'); }
       else if (t) say('Hearing: <b>' + esc(dg.buf + ' ' + t) + '</b>');
     };
@@ -752,6 +776,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   page.addEventListener('paste', (e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
   page.addEventListener('input', () => { if (!page.children.length) page.appendChild(mk('point')); renumber(); autoDetect(); save(); });
 
+  $('noise').onchange = () => { S.noise = $('noise').value; if (listening) { stopListening(); startListening(); } save(); };
   $('eng').onchange = () => { S.eng = $('eng').value; if (listening) { stopListening(); startListening(); } save(); };
   // ---------- each user's own key, kept only in this browser ----------
   let serverKey = false;

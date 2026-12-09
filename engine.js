@@ -327,7 +327,42 @@
     return { load, ready, addWords, known, suggest, fix, scan, matchCase };
   })();
 
-  const api = { Spell, autocorrect, parseWords, parse, SNIPPETS, PRESETS, detectType, KEYTERMS };
+  // ---- 7. Noise handling for the microphone ------------------------------------
+  // hp = rumble filter Hz, thr = quietest level counted as speech, k = how far above the room noise,
+  // hang = chunks (about 0.13 s each) kept open after speech, conf = lowest word confidence kept.
+  const NOISE = {
+    off:    { hp: 0,   gate: false, thr: 0,     k: 0, hang: 0, conf: 0,    ns: false },
+    normal: { hp: 100, gate: true,  thr: 0.012, k: 2.5, hang: 4, conf: 0.35, ns: true },
+    strong: { hp: 160, gate: true,  thr: 0.02,  k: 4,   hang: 3, conf: 0.55, ns: true },
+  };
+  // Tracks the room's steady noise and says whether each chunk of sound is speech.
+  function makeGate(cfg) {
+    let hang = 0, floor = 0.004, peak = 0;
+    return {
+      step(rms) {
+        floor = rms < floor ? floor * 0.8 + rms * 0.2 : Math.min(0.03, floor * 1.01 + 1e-5);
+        const voiced = !cfg.gate || rms > Math.max(cfg.thr, floor * cfg.k);
+        hang = voiced ? cfg.hang : Math.max(0, hang - 1);
+        if (rms > Math.max(0.012, floor * 2.5)) peak = peak * 0.8 + rms * 0.2; // speech-like level, for the meter note
+        return { voiced, open: !cfg.gate || voiced || hang > 0 };
+      },
+      get floor() { return floor; },
+      get peak() { return peak; },
+    };
+  }
+  // Plain-words verdict on the microphone level.
+  function levelNote(peak, floor) {
+    if (peak < 0.02) return { ok: false, text: 'Your voice is very quiet. Move closer to the microphone.' };
+    if (floor > 0.02 || peak / Math.max(floor, 0.001) < 3) return { ok: false, text: 'The room is noisy. Use a headset or move somewhere quieter.' };
+    return { ok: true, text: 'Sound level is good.' };
+  }
+  // Drops words the recogniser was unsure of. Returns {text, dropped}.
+  function filterWords(words, min) {
+    const keep = (words || []).filter((w) => (w.confidence == null ? 1 : w.confidence) >= min);
+    return { text: keep.map((w) => w.punctuated_word || w.word).join(' '), dropped: (words || []).length - keep.length };
+  }
+
+  const api = { NOISE, makeGate, levelNote, filterWords, Spell, autocorrect, parseWords, parse, SNIPPETS, PRESETS, detectType, KEYTERMS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
