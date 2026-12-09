@@ -12,7 +12,20 @@
 @media (prefers-color-scheme:dark){:root{--bg:#14171e;--ui:#1d222c;--ink:#e7e4dc;--mut:#a2a8b6;--line:#333a48;--bar:#0f1828;--acc:#c6a366;--acc-ink:#14171e;--brass:#c6a366}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
-button,select,input{font:inherit;color:inherit;background:var(--ui);border:1px solid var(--line);border-radius:6px;padding:7px 12px}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--ui);border:1px solid var(--line);border-radius:6px;padding:7px 12px}
+textarea{display:block;width:100%;margin-top:3px;resize:vertical;font-size:14px}
+.stack button{display:block;width:100%;margin-top:8px;text-align:left}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.row>div{flex:1;min-width:0}.row small{color:var(--mut)}
+.tick{color:#2f6b3a;font-weight:700}
+#practice{position:fixed;right:18px;bottom:18px;width:min(340px,92vw);background:var(--ui);border:1px solid var(--line);border-top:4px solid var(--brass);border-radius:10px;padding:12px 16px 14px;box-shadow:0 10px 30px #0004;z-index:6}
+#practice h3{margin:0 0 8px;font:600 16px Georgia,serif}#practice ol{margin:0 0 10px;padding-left:20px}#practice li{margin-bottom:5px;color:var(--mut)}
+#practice li.cur{color:var(--ink);font-weight:600}#practice li.done{text-decoration:line-through}
+body.big{font-size:18px}
+body.big button,body.big select,body.big input,body.big textarea{font-size:17px;padding:10px 16px}
+body.big main{grid-template-columns:310px minmax(0,1fr)}
+body.big #wrap{zoom:1.25}
+body.big label{font-size:15px}body.big .brand{font-size:24px}body.big #status{font-size:16px}
+body.big dialog{font-size:18px}
 button{cursor:pointer}button:hover{border-color:var(--brass)}
 :focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 header{position:sticky;top:0;z-index:5;background:var(--bar);color:var(--bar-ink);border-bottom:3px solid var(--brass)}
@@ -20,7 +33,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bar);color:var(--bar-ink
 .brand{font:600 20px Georgia,"Times New Roman",serif;margin-right:20px}
 .bar button{background:transparent;color:var(--bar-ink);border-color:#ffffff40}
 .bar button:hover{border-color:var(--brass)}
-.bar #mic{background:var(--bar-ink);color:#17243d;border-color:var(--bar-ink);font-weight:600;padding:9px 20px}
+.bar #mic{background:var(--bar-ink);color:#17243d;border-color:var(--bar-ink);font-weight:600;padding:12px 26px;font-size:16px}
 #mic::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:9px}
 .bar #mic.on{background:var(--red);color:#fff;border-color:var(--red)}
 #mic.on::before{background:#fff;border-radius:1px;animation:p 1.2s infinite}
@@ -57,7 +70,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17243d;color:#fff;padding:8px 18px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:.96}
 @media (max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:12px}.bar,#status{padding-left:12px;padding-right:12px}#page{margin:0}}
-@media print{header,aside,dialog,#toast{display:none!important}body{background:#fff}main{padding:0;display:block}
+@media print{header,aside,dialog,#toast,#practice{display:none!important}body{background:#fff}main{padding:0;display:block}body.big #wrap{zoom:1}
   #wrap{overflow:visible;padding:0}#page{box-shadow:none;width:auto;min-height:0;padding:0}#page p:empty::after{content:none!important}}
 </style>
 <style id="pageRule"></style>
@@ -66,13 +79,15 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
 <header>
   <div class="bar">
     <span class="brand">Advocate Voice Draft</span>
-    <button id="mic">Start dictation</button>
+    <button id="mic" title="Start or stop with the F2 key">Start dictation</button>
+    <button id="undo" title="Undo the last dictated change">Undo</button>
+    <button id="read" title="Hear the draft read aloud">Read it back</button>
+    <button id="big" title="Make everything larger">Large text</button>
     <span class="grow"></span>
     <button id="clr">New draft</button>
+    <button id="drafts">Earlier drafts</button>
     <button id="exp">Download Word</button>
     <button id="prn">Print or save PDF</button>
-    <button id="folder" title="Choose where your drafts are saved">Save folder</button>
-    <button id="install">Add to desktop</button>
     <button id="readme">Read Me</button>
   </div>
   <div id="status"><span id="msg">Ready when you are.</span><span id="saveState"></span></div>
@@ -104,6 +119,16 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
       <label>Top (cm) <input id="top" type="number" step="0.1" min="0.5"></label>
       <label>Bottom (cm) <input id="bottom" type="number" step="0.1" min="0.5"></label>
     </div>
+    <h2>My words</h2>
+    <label>Names and terms to always spell your way
+      <textarea id="words" rows="4" spellcheck="false" placeholder="One per line, for example:&#10;Sample Name&#10;heard word = Correct spelling"></textarea></label>
+    <h2>Help and setup</h2>
+    <div class="stack">
+      <button id="setup">Set up for me</button>
+      <button id="practiceBtn">Practise dictating</button>
+      <button id="folder" title="Choose where your drafts are saved">Save folder</button>
+      <button id="install">Add to desktop</button>
+    </div>
   </aside>
   <div id="wrap"><div id="page" contenteditable="true" spellcheck="true" lang="en-IN"></div></div>
 </main>
@@ -119,6 +144,14 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
       <li>Press <b>Start dictation</b>, allow the microphone and speak as you would to a typist. Pause briefly before a command.</li>
       <li>To open the app from an icon next time, press <b>Add to desktop</b> at the top.</li>
     </ol>
+    <h3>Helpful extras</h3>
+    <ul>
+      <li>Press <b>F2</b> to start or stop dictation, or use the large button at the top.</li>
+      <li><b>Large text</b> makes the page and buttons bigger. <b>Read it back</b> lets you listen to the draft.</li>
+      <li><b>Earlier drafts</b> lists your last 20 drafts. Starting a new draft never loses the old one.</li>
+      <li><b>My words</b> (on the left) keeps your client names and terms spelled your way.</li>
+      <li><b>Set up for me</b> and <b>Practise dictating</b> are under Help and setup on the left.</li>
+    </ul>
     <h3>To keep other sounds out of your draft</h3>
     <ol>
       <li>Use a headset or keep the microphone close to you. This makes the biggest difference.</li>
@@ -140,12 +173,19 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
       <tr><td>Insert verification</td><td>Adds the verification clause</td></tr>
       <tr><td>Insert affidavit opening</td><td>Adds the deponent's opening, with blanks to fill</td></tr>
       <tr><td>Insert place and date</td><td>Adds Place and Date lines</td></tr>
+      <tr><td>Insert cause title</td><td>Adds the court heading and the Between, And lines with blanks</td></tr>
+      <tr><td>Insert respectfully submitted</td><td>Adds that line</td></tr>
+      <tr><td>Insert date line</td><td>Adds "Dated this ___ day of ___"</td></tr>
+      <tr><td>Insert enclosures</td><td>Adds an Enclosures line</td></tr>
+      <tr><td>Insert advocate signature</td><td>Adds the counsel signature block</td></tr>
+      <tr><td>Read it back</td><td>Reads the draft aloud</td></tr>
       <tr><td>Stop listening</td><td>Switches the microphone off</td></tr>
     </table>
     <h3>Done for you</h3>
     <ul>
       <li>Common spelling mistakes are corrected.</li>
       <li>Legal forms are written properly, for example Hon'ble, Vs., Section 138, N.I. Act and W.P. No.</li>
+      <li>Amounts after "rupees" or "Rs." are grouped the Indian way, for example Rs. 15,00,000.</li>
       <li>Sentences and party descriptions start with capitals.</li>
       <li>Margins, font and spacing follow the type of document. You can change any of them.</li>
     </ul>
@@ -160,11 +200,41 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   </div>
   <div class="foot">
     <div id="folderInfo"></div>
+    <button id="helpsetup">Set up for me</button>
     <button id="skip">Continue without saving</button>
     <button id="pick">Choose folder</button>
     <button id="go" class="primary">Start drafting</button>
   </div>
 </dialog>
+<dialog id="setupDlg" aria-labelledby="setupTitle">
+  <h2 id="setupTitle">Set up for me</h2>
+  <div class="body">
+    <p>Three short steps. You do them once, and the app remembers.</p>
+    <h3>1. Your voice key <span id="t1" class="tick"></span></h3>
+    <p>Create a free account at <a href="https://deepgram.com" target="_blank" rel="noopener">deepgram.com</a>, make an API key, and paste it here.</p>
+    <input id="sdgkey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste key here" style="width:100%">
+    <button id="ssave" style="margin-top:8px">Save key</button>
+    <h3>2. Where drafts are saved <span id="t2" class="tick"></span></h3>
+    <p id="sfolder">Choose a folder on this computer.</p>
+    <button id="spick">Choose folder</button>
+    <h3>3. Try it</h3>
+    <p>Press <b>Practise dictating</b> for a two minute guided try. Nothing you say there is saved.</p>
+  </div>
+  <div class="foot">
+    <button id="sprac">Practise dictating</button>
+    <button id="sdone" class="primary">Done</button>
+  </div>
+</dialog>
+<dialog id="dlist" aria-labelledby="dTitle">
+  <h2 id="dTitle">Earlier drafts</h2>
+  <div class="body" id="dbody"></div>
+  <div class="foot"><button id="dclose" class="primary">Close</button></div>
+</dialog>
+<div id="practice" hidden>
+  <h3>Practice, nothing is saved</h3>
+  <ol id="pSteps"></ol>
+  <button id="pEnd" class="primary">Finish practice</button>
+</div>
 <div id="toast"></div>
 <script src="engine.js"></script>
 <script>
@@ -180,17 +250,50 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   let listening = false, rec = null;
 
   // ---------- helpers ----------
-  const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1400); };
+  const toast = (m, ms) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms || 1400); };
+  const TIPS = {
+    point: 'Tip: say “next point” for each new numbered paragraph.',
+    para: 'Tip: “new paragraph” starts a paragraph without a number.',
+    heading: 'Tip: say the title after “heading”. A new point or paragraph ends it.',
+    undo: 'Tip: “scratch that” removes the last thing you said.',
+    snippet: 'Tip: click on the blanks (____) on the page and type to fill them in.',
+    stop: 'Tip: press F2 or the large button to start again.',
+  };
+  function tip(k) {
+    if (practice || !TIPS[k]) return false;
+    let seen; try { seen = JSON.parse(localStorage.getItem('avd.tips') || '{}'); } catch (e) { seen = {}; }
+    if (seen[k]) return false;
+    seen[k] = 1; try { localStorage.setItem('avd.tips', JSON.stringify(seen)); } catch (e) {}
+    toast(TIPS[k], 5000); return true;
+  }
   const say = (h) => { $('msg').innerHTML = h; };
   const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ S, html: page.innerHTML })); } catch (e) {} scheduleDisk(); }
+  let practice = null;
+  let myWords = [];
+  const DK = 'avd.drafts';
+  const getDrafts = () => { try { return JSON.parse(localStorage.getItem(DK) || '[]'); } catch (e) { return []; } };
+  function putDrafts(a) { try { localStorage.setItem(DK, JSON.stringify(a)); } catch (e) { if (a.length > 1) { a.pop(); putDrafts(a); } } }
+  function upsertDraft() {
+    if (!page.textContent.trim()) return;
+    if (!S.id) S.id = 'd' + Date.now();
+    const h = page.querySelector('.heading'), first = (h && h.textContent.trim()) || page.textContent.trim();
+    const arr = getDrafts().filter((d) => d.id !== S.id);
+    arr.unshift({ id: S.id, title: first.slice(0, 70), ts: Date.now(), html: page.innerHTML, S: JSON.parse(JSON.stringify(S)) });
+    putDrafts(arr.slice(0, 20));
+  }
+  function save() {
+    if (practice) return;
+    upsertDraft();
+    try { localStorage.setItem(KEY, JSON.stringify({ S, html: page.innerHTML })); } catch (e) {}
+    scheduleDisk();
+  }
 
   // ---------- auto-save to a folder on this device (Chrome / Edge) ----------
   const canFolder = () => !!window.showDirectoryPicker;
   let dir = null, allowed = false, timer = null, queue = Promise.resolve();
   const newName = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0');
-    return `draft-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.doc`; };
+    return `draft-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.docx`; };
   const idb = (mode, fn) => new Promise((ok, no) => {
     const o = indexedDB.open('avd', 1);
     o.onupgradeneeded = () => o.result.createObjectStore('kv');
@@ -207,15 +310,15 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     $('pick').textContent = dir ? 'Change folder' : 'Choose folder';
     if (!dir || !allowed) state('Not saved to a folder yet');
   }
-  function scheduleDisk() { if (!dir || !allowed) return; clearTimeout(timer); state('Saving…'); timer = setTimeout(flushDisk, 800); }
+  function scheduleDisk() { if (practice || !dir || !allowed) return; clearTimeout(timer); state('Saving…'); timer = setTimeout(flushDisk, 800); }
   function flushDisk() {
     clearTimeout(timer); timer = null;
     if (!dir || !allowed || !page.textContent.trim()) { if (dir && allowed) state('Saving to ' + dir.name); return; }
     if (!S.file) { S.file = newName(); save(); return; }
-    const target = dir, name = S.file, html = exportHtml(); // capture now, write in order
+    const target = dir, name = S.file, blob = docxBlob(); // capture now, write in order
     queue = queue.then(async () => {
       const f = await target.getFileHandle(name, { create: true });
-      const w = await f.createWritable(); await w.write(new Blob(['\ufeff', html])); await w.close();
+      const w = await f.createWritable(); await w.write(blob); await w.close();
       state('Saved to ' + target.name + ' as ' + name);
     }).catch(() => state('Could not save. Press Save folder.'));
   }
@@ -288,26 +391,28 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   function handle(finalText) {
     snap();
     const items = E.parse(finalText);
+    if (practice) practiceCheck(items);
     for (const it of items) {
       let p = active();
       if (it.t === 'text') {
-        let s = E.autocorrect(it.v);
+        let s = E.autocorrect(it.v, myWords);
         if (atSentenceStart(p)) s = s[0].toUpperCase() + s.slice(1);
         if (p.dataset.type === 'heading') s = s.toUpperCase();
         append(p, s); focusEnd(p);
       } else if (it.t === 'punct') {
         p.textContent = p.textContent.trimEnd(); append(p, it.v); focusEnd(p);
       } else switch (it.c) {
-        case 'point': newPara('point'); toast('New point'); break;
-        case 'para': newPara('para'); toast('New paragraph'); break;
+        case 'point': newPara('point'); tip('point') || toast('New point'); break;
+        case 'para': newPara('para'); tip('para') || toast('New paragraph'); break;
         case 'br': p.textContent = p.textContent.trimEnd() + '\n'; focusEnd(p); break;
         case 'backspace': p.textContent = p.textContent.slice(0, -1); focusEnd(p); break;
         case 'delword': p.textContent = p.textContent.replace(/\s*\S+\s*$/, ''); focusEnd(p); toast('Deleted word'); break;
         case 'delsent': p.textContent = p.textContent.trimEnd().replace(/[.?!]$/, '').replace(/[^.?!]*$/, ''); focusEnd(p); toast('Deleted sentence'); break;
-        case 'undo': { history.pop(); const prev = history.pop(); if (prev != null) { page.innerHTML = prev; renumber(); focusEnd(page.lastElementChild); toast('Undone'); } return finish(); }
-        case 'heading': p = newPara('heading'); toast('Heading'); break;
-        case 'snippet': for (const b of E.SNIPPETS[it.k]) { const q = newPara(b.type); q.textContent = b.text; } focusEnd(page.lastElementChild); toast('Inserted ' + it.k); break;
-        case 'stop': stopListening(); break;
+        case 'undo': { history.pop(); const prev = history.pop(); if (prev != null) { page.innerHTML = prev; renumber(); focusEnd(page.lastElementChild); tip('undo') || toast('Undone'); } return finish(); }
+        case 'heading': p = newPara('heading'); tip('heading') || toast('Heading'); break;
+        case 'snippet': for (const b of E.SNIPPETS[it.k]) { const q = newPara(b.type); q.textContent = b.text; } focusEnd(page.lastElementChild); tip('snippet') || toast('Inserted ' + it.k); break;
+        case 'readback': readBack(); break;
+        case 'stop': tip('stop'); stopListening(); break;
       }
     }
     finish();
@@ -333,7 +438,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
 
     const q = new URLSearchParams({ model: 'nova-3', language: lang, smart_format: 'true', interim_results: 'true',
       endpointing: '600', utterance_end_ms: '1200', encoding: 'linear16', sample_rate: '16000', channels: '1' });
-    for (const k of E.KEYTERMS) q.append('keyterm', k);
+    for (const k of E.KEYTERMS.concat(myWords.map((w) => w[1]).slice(0, 40))) q.append('keyterm', k);
     const ws = new WebSocket('wss://api.deepgram.com/v1/listen?' + q, auth);
     const ctx = new AudioContext({ sampleRate: 16000 });
     dg = { ws, ctx, stream, buf: '', lastSound: Date.now(), opened: false };
@@ -377,7 +482,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     try { if (d.ws.readyState === 1) { d.ws.send(JSON.stringify({ type: 'CloseStream' })); } d.ws.close(); } catch (e) {}
   }
 
-  function startListening() { return $('eng').value === 'dg' ? startDeepgram() : startBrowser(); }
+  function startListening() { try { speechSynthesis.cancel(); } catch (e) {} stopReadUi(); return $('eng').value === 'dg' ? startDeepgram() : startBrowser(); }
   function startBrowser() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { say('This browser cannot take dictation. Please use Chrome or Edge.'); return; }
@@ -398,21 +503,115 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   }
   function stopListening() { const d = dg; if (d && d.buf.trim()) { const t = d.buf; d.buf = ''; handle(t); } listening = false; teardown(); try { rec && rec.stop(); } catch (e) {} $('mic').classList.remove('on'); $('mic').textContent = 'Start dictation'; say('Dictation stopped.'); }
 
-  // ---------- export ----------
-  function exportHtml() {
+  // ---------- real Word (.docx) file, built here with no library ----------
+  const CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  function zip(files) {
+    const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+    const u16 = (v) => [v & 255, (v >> 8) & 255], u32 = (v) => [v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255];
+    for (const [name, str] of files) {
+      const nb = enc.encode(name), db = enc.encode(str), c = crc32(db);
+      const lh = new Uint8Array([0x50, 0x4b, 3, 4, ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(db.length), ...u32(db.length), ...u16(nb.length), ...u16(0)]);
+      cen.push(new Uint8Array([0x50, 0x4b, 1, 2, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(db.length), ...u32(db.length), ...u16(nb.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nb);
+      parts.push(lh, nb, db); off += lh.length + nb.length + db.length;
+    }
+    const cs = cen.reduce((a, b) => a + b.length, 0);
+    parts.push(...cen, new Uint8Array([0x50, 0x4b, 5, 6, 0, 0, 0, 0, ...u16(files.length), ...u16(files.length), ...u32(cs), ...u32(off), 0, 0]));
+    return new Blob(parts, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  }
+  const xe = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function docxBlob() {
+    const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+    const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    const tw = (cm) => Math.round(cm * 567), f = xe(S.font);
     let n = 0;
-    const body = [...page.children].map((p) => {
-      const t = esc(p.textContent).replace(/\n/g, '<br>'); const ty = p.dataset.type;
-      if (ty === 'heading') return `<p style="text-align:center;font-weight:bold;text-decoration:underline;margin:0 0 8pt">${t}</p>`;
-      if (ty === 'plain') return `<p style="text-align:left;margin:0 0 8pt">${t}</p>`;
-      const num = ty === 'point' ? (++n) + '.&nbsp;&nbsp;' : '';
-      return `<p style="text-align:justify;text-indent:1.27cm;margin:0 0 8pt">${num}${t}</p>`;
-    }).join('\n');
-    return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8">
-<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]-->
-<style>@page Section1{size:21cm 29.7cm;margin:${S.top}cm ${S.right}cm ${S.bottom}cm ${S.left}cm}
-div.Section1{page:Section1}body{font-family:"${S.font}";font-size:${S.size}pt}p{line-height:${S.spacing * 100}%}</style></head>
-<body><div class="Section1">${body}</div></body></html>`;
+    const paras = [...page.children].map((p) => {
+      const ty = p.dataset.type, head = ty === 'heading';
+      let text = p.textContent; if (ty === 'point') text = (++n) + '.  ' + text;
+      const rpr = `<w:rPr><w:rFonts w:ascii="${f}" w:hAnsi="${f}" w:cs="${f}"/>${head ? '<w:b/>' : ''}<w:sz w:val="${S.size * 2}"/>${head ? '<w:u w:val="single"/>' : ''}</w:rPr>`;
+      const runs = text.split('\n').map((l, i) => (i ? '<w:r><w:br/></w:r>' : '') + `<w:r>${rpr}<w:t xml:space="preserve">${xe(l)}</w:t></w:r>`).join('');
+      const ind = ty === 'point' || ty === 'para' ? '<w:ind w:firstLine="720"/>' : '';
+      const jc = head ? 'center' : ty === 'plain' ? 'left' : 'both';
+      return `<w:p><w:pPr><w:spacing w:after="160" w:line="${Math.round(S.spacing * 240)}" w:lineRule="auto"/>${ind}<w:jc w:val="${jc}"/></w:pPr>${runs}</w:p>`;
+    }).join('') || '<w:p/>';
+    const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W} xmlns:r="${R}"><w:body>${paras}<w:sectPr><w:footerReference w:type="default" r:id="rId1"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${tw(S.top)}" w:right="${tw(S.right)}" w:bottom="${tw(S.bottom)}" w:left="${tw(S.left)}" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+    const ftr = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${W}><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`;
+    const MT = 'application/vnd.openxmlformats-officedocument.wordprocessingml.';
+    return zip([
+      ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="${MT}document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="${MT}footer+xml"/></Types>`],
+      ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="word/document.xml"/></Relationships>`],
+      ['word/document.xml', doc],
+      ['word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/footer" Target="footer1.xml"/></Relationships>`],
+      ['word/footer1.xml', ftr],
+    ]);
+  }
+
+  // ---------- undo, read back, practice, drafts ----------
+  function undoBtn() {
+    const prev = history.pop();
+    if (prev == null) return toast('Nothing to undo');
+    page.innerHTML = prev; if (!page.lastElementChild) page.appendChild(mk('point')); renumber(); focusEnd(page.lastElementChild); save(); toast('Undone');
+  }
+  let reading = false;
+  function stopReadUi() { reading = false; $('read').textContent = 'Read it back'; }
+  function readBack() {
+    if (!('speechSynthesis' in window)) return toast('This browser cannot read aloud');
+    if (reading) { speechSynthesis.cancel(); stopReadUi(); return; }
+    const parts = [...page.children].filter((p) => p.textContent.trim()).map((p) =>
+      (p.dataset.type === 'point' ? 'Point ' + parseInt(p.dataset.n, 10) + '. ' : '') + p.textContent.replace(/_{2,}/g, ' blank '));
+    if (!parts.length) return toast('Nothing to read yet');
+    if (listening) stopListening();
+    speechSynthesis.cancel(); reading = true; $('read').textContent = 'Stop reading';
+    const voice = speechSynthesis.getVoices().find((v) => /en[-_]IN/i.test(v.lang)) || speechSynthesis.getVoices().find((v) => /^en/i.test(v.lang));
+    parts.forEach((t, i) => {
+      const u = new SpeechSynthesisUtterance(t); u.rate = 0.92; u.lang = S.lang; if (voice) u.voice = voice;
+      if (i === parts.length - 1) u.onend = u.onerror = stopReadUi;
+      speechSynthesis.speak(u);
+    });
+  }
+  const STEPS = [
+    ['Say “heading”, wait a moment, then “Practice petition”', (it) => it.some((i) => i.c === 'heading')],
+    ['Say “first point”, then any sentence', (it) => it.some((i) => i.c === 'point')],
+    ['Say “next point”, then another sentence', (it) => it.some((i) => i.c === 'point')],
+    ['Say “full stop”', (it) => it.some((i) => i.t === 'punct')],
+    ['Say “scratch that”', (it) => it.some((i) => i.c === 'undo')],
+    ['Say “stop listening”', (it) => it.some((i) => i.c === 'stop')],
+  ];
+  function renderPractice() {
+    $('pSteps').innerHTML = STEPS.map((s, i) => `<li class="${i < practice.i ? 'done' : i === practice.i ? 'cur' : ''}">${esc(s[0])}</li>`).join('');
+    if (practice.i >= STEPS.length) $('pSteps').insertAdjacentHTML('afterend', '<p id="pWell" style="margin:0 0 10px"><b>Well done. You know the main commands.</b></p>');
+  }
+  function practiceCheck(items) {
+    if (practice.i < STEPS.length && STEPS[practice.i][1](items)) { practice.i++; renderPractice(); }
+  }
+  function startPractice() {
+    if (practice) return;
+    if (listening) stopListening();
+    flushDisk();
+    practice = { html: page.innerHTML, S: JSON.parse(JSON.stringify(S)), i: 0 };
+    page.innerHTML = ''; page.appendChild(mk('point')); history = [];
+    const w = $('pWell'); if (w) w.remove();
+    $('practice').hidden = false; renderPractice(); startListening();
+  }
+  function endPractice() {
+    if (!practice) return;
+    if (listening) stopListening();
+    const p = practice; practice = null;
+    S = p.S; page.innerHTML = p.html; if (!page.children.length) page.appendChild(mk('point'));
+    renumber(); history = []; $('practice').hidden = true; const w = $('pWell'); if (w) w.remove(); applySettings();
+    toast('Practice finished. Your draft is back.');
+  }
+  function openDraft(id) {
+    const d = getDrafts().find((x) => x.id === id); if (!d) return;
+    save(); flushDisk();
+    S = Object.assign({}, d.S, { eng: S.eng }); page.innerHTML = d.html; if (!page.children.length) page.appendChild(mk('point'));
+    renumber(); history = []; applySettings(); $('dlist').close(); toast('Draft opened');
+  }
+  function showDrafts() {
+    const a = getDrafts();
+    $('dbody').innerHTML = a.length ? a.map((d) => `<div class="row"><div><b>${esc(d.title || 'Untitled')}</b><br><small>${esc(new Date(d.ts).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }))}${d.id === S.id ? ' · open now' : ''}</small></div><button data-o="${d.id}">Open</button><button data-d="${d.id}">Delete</button></div>`).join('')
+      : '<p>No drafts yet. Each draft you work on appears here automatically.</p>';
+    if (!$('dlist').open) $('dlist').showModal();
   }
 
   // ---------- wiring ----------
@@ -424,11 +623,35 @@ div.Section1{page:Section1}body{font-family:"${S.font}";font-size:${S.size}pt}p{
   }));
   $('exp').onclick = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['﻿', exportHtml()], { type: 'application/msword' }));
-    a.download = 'draft-' + new Date().toISOString().slice(0, 10) + '.doc'; a.click();
+    a.href = URL.createObjectURL(docxBlob());
+    a.download = 'draft-' + new Date().toISOString().slice(0, 10) + '.docx'; a.click();
   };
   $('prn').onclick = () => window.print();
-  $('clr').onclick = () => { if (confirm('Start a new draft? The page will be cleared.')) { flushDisk(); S.file = null; page.innerHTML = ''; page.appendChild(mk('point')); S.detected = null; history = []; save(); } };
+  $('clr').onclick = () => {
+    if (!page.textContent.trim()) return toast('This draft is already empty');
+    if (confirm('Start a new draft?\n\nYour current draft is kept under Earlier drafts.')) { save(); flushDisk(); S.file = null; S.id = null; page.innerHTML = ''; page.appendChild(mk('point')); S.detected = null; history = []; save(); }
+  };
+  $('undo').onclick = undoBtn;
+  $('read').onclick = readBack;
+  $('drafts').onclick = showDrafts;
+  $('dclose').onclick = () => $('dlist').close();
+  $('dbody').onclick = (e) => {
+    const o = e.target.dataset.o, d = e.target.dataset.d;
+    if (o) openDraft(o);
+    else if (d && confirm('Delete this draft from the list? A Word file already saved in your folder is not touched.')) { putDrafts(getDrafts().filter((x) => x.id !== d)); if (S.id === d) S.id = null; showDrafts(); }
+  };
+  $('practiceBtn').onclick = startPractice;
+  $('pEnd').onclick = endPractice;
+  // large text
+  const setBig = (on) => { document.body.classList.toggle('big', on); $('big').textContent = on ? 'Normal text' : 'Large text'; try { localStorage.setItem('avd.big', on ? '1' : '0'); } catch (e) {} };
+  $('big').onclick = () => setBig(!document.body.classList.contains('big'));
+  try { setBig(localStorage.getItem('avd.big') === '1'); } catch (e) {}
+  // F2 starts or stops dictation
+  document.addEventListener('keydown', (e) => { if (e.key === 'F2') { e.preventDefault(); $('mic').click(); } });
+  // my words
+  try { $('words').value = localStorage.getItem('avd.words') || ''; } catch (e) {}
+  myWords = E.parseWords($('words').value);
+  $('words').addEventListener('input', () => { myWords = E.parseWords($('words').value); try { localStorage.setItem('avd.words', $('words').value); } catch (e) {} });
   page.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); newPara(e.ctrlKey ? 'para' : 'point'); save(); }
   });
@@ -445,15 +668,29 @@ div.Section1{page:Section1}body{font-family:"${S.font}";font-size:${S.size}pt}p{
     $('keyinfo').textContent = ownKey() ? 'A key is saved on this computer.' : serverKey ? 'A key is already set up.' : 'No key saved. Basic recognition is used.';
     say(has ? 'Ready.' : 'Ready. Using basic recognition.');
   }
-  $('keysave').onclick = () => {
-    const k = $('dgkey').value.trim(); if (!k) return toast('Paste your key first');
+  function saveKey(input) {
+    const k = input.value.trim(); if (!k) return toast('Paste your key first');
     if (listening) stopListening();
     try { localStorage.setItem(KEYSTORE, k); } catch (e) { return toast('This browser would not save the key'); }
-    $('dgkey').value = ''; S.eng = 'dg'; refreshEngines(); save(); toast('Key saved');
-  };
+    $('dgkey').value = ''; input.value = ''; S.eng = 'dg'; refreshEngines(); save(); toast('Key saved'); setupInfo();
+  }
+  $('keysave').onclick = () => saveKey($('dgkey'));
+  // ---------- set up for me ----------
+  function setupInfo() {
+    const k = !!ownKey() || serverKey, f = !canFolder() || (!!dir && allowed);
+    $('t1').textContent = k ? '✓ done' : ''; $('t2').textContent = f ? '✓ done' : '';
+    $('sfolder').textContent = !canFolder() ? 'This browser cannot save to a folder. Use Chrome or Edge, or press Download Word.' : dir && allowed ? 'Saving to the folder "' + dir.name + '".' : 'Choose a folder on this computer.';
+    $('spick').hidden = !canFolder();
+  }
+  const openSetup = () => { if ($('help').open) $('help').close(); setupInfo(); $('setupDlg').showModal(); };
+  $('setup').onclick = openSetup; $('helpsetup').onclick = openSetup;
+  $('ssave').onclick = () => saveKey($('sdgkey'));
+  $('spick').onclick = async () => { await chooseFolder(); setupInfo(); };
+  $('sdone').onclick = () => $('setupDlg').close();
+  $('sprac').onclick = () => { $('setupDlg').close(); startPractice(); };
   $('keydel').onclick = () => { if (listening) stopListening(); try { localStorage.removeItem(KEYSTORE); } catch (e) {} $('dgkey').value = ''; refreshEngines(); toast('Key removed'); };
   fetch('api/status').then((r) => r.json()).then((j) => { serverKey = !!j.deepgram; }).catch(() => {}).then(refreshEngines);
-  try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { Object.assign(S, d.S); page.innerHTML = d.html || ''; } } catch (e) {}
+  try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { Object.assign(S, d.S); page.innerHTML = d.html || ''; if (S.file) S.file = S.file.replace(/\.doc$/i, '.docx'); } } catch (e) {}
   if (!page.children.length) page.appendChild(mk('point'));
   renumber(); applySettings();
 

@@ -13,7 +13,7 @@ Without a key the app uses the browser's free speech recognition.
 ## Read Me and auto-save
 
 A Read Me popup opens with the app (also on the **Read Me** button). On first use, choose a folder; each draft is
-auto-saved there as a `.doc`. Needs Chrome or Edge on a computer. The browser may ask you to allow saving again
+auto-saved there as a `.docx`. Needs Chrome or Edge on a computer. The browser may ask you to allow saving again
 after reopening.
 
 ## Each user's own key
@@ -40,5 +40,5 @@ that browser's local storage only. Drafts stay on the user's computer. Use Chrom
 
 - The Deepgram connection has not yet been tested with a real key.
 - Page-setting defaults are not checked against any court's rules; verify before filing.
-- Word export is `.doc`, not `.docx`.
+- Word export and auto-save are real `.docx` files, built in the browser with no library. Opened and checked in Word; layout still needs a human look.
 - The server listens on this computer only and has no login. Do not expose it online as it is.

@@ -84,6 +84,7 @@
     [/\bf\.?\s?i\.?\s?r\b\.?/gi, 'FIR'],
     [/\bs\/o\b/gi, 'S/o'], [/\bd\/o\b/gi, 'D/o'], [/\bw\/o\b/gi, 'W/o'], [/\br\/o\b/gi, 'R/o'],
     [/\bno\.?\s*(?=\d)/gi, 'No. '],
+    [/₹\s?/g, 'Rs. '], [/\b(?:rupees?|inr)\s+(?=\d)/gi, 'Rs. '],
     [/\brs\.?\s*(?=\d)/gi, 'Rs. '],
     [/\bmr\.?\s+(?=[a-z])/gi, 'Mr. '], [/\bmrs\.?\s+(?=[a-z])/gi, 'Mrs. '], [/\bsmt\.?\s+(?=[a-z])/gi, 'Smt. '],
     [/\bsri\s+(?=[a-z])/gi, 'Sri '], [/\bshri\s+(?=[a-z])/gi, 'Shri '],
@@ -94,7 +95,28 @@
     [/\bi\.?e\.?(?=\s)/gi, 'i.e.'], [/\be\.?g\.?(?=\s)/gi, 'e.g.'],
   ];
 
-  function autocorrect(text) {
+  // Indian digit grouping: 1500000 -> 15,00,000
+  const indian = (d) => {
+    const s = d.replace(/,/g, '');
+    if (s.length <= 3) return s;
+    return s.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + s.slice(-3);
+  };
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // The advocate's own words: one per line, either "Name" or "heard = Correct spelling".
+  function parseWords(str) {
+    return String(str || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
+      const i = l.indexOf('=');
+      return i > 0 ? [l.slice(0, i).trim(), l.slice(i + 1).trim()] : [l, l];
+    }).filter((p) => p[0] && p[1]);
+  }
+  function applyWords(t, words) {
+    for (const [from, to] of words || []) {
+      t = t.replace(new RegExp('(^|[^A-Za-z0-9])' + escRe(from) + '(?![A-Za-z0-9])', 'gi'), (m, a) => a + to);
+    }
+    return t;
+  }
+
+  function autocorrect(text, words) {
     let t = String(text || '');
     // order matters: abbreviations first
     for (const [re, rep] of abbrRegexes) t = t.replace(re, rep);
@@ -111,6 +133,8 @@
     t = t.replace(capRe, (w) => cap(w.toLowerCase()));
     // lone "i" -> "I"
     t = t.replace(/\bi\b(?!\.)/g, 'I').replace(/\bi'(m|ll|ve|d)\b/g, "I'$1");
+    t = t.replace(/\bRs\. (\d(?:[\d,]*\d)?)/g, (m, d) => 'Rs. ' + indian(d));
+    t = applyWords(t, words);
     return t.replace(/\s{2,}/g, ' ').trim();
   }
 
@@ -127,7 +151,8 @@
     C(/\b(?:delete|remove|erase) (?:the )?last (?:sentence|line)\b/i, 'delsent'),
     C(/\b(?:scratch that|undo that|undo)\b/i, 'undo'),
     C(/\b(?:cent(?:re|er)|center) heading\b/i, 'heading'),
-    C(/\b(?:insert|add) (prayer|verification|place and date|affidavit opening)\b/i, 'snippet', { cap: true }),
+    C(/\b(?:insert|add) (prayer|verification|place and date|affidavit opening|cause title|date line|enclosures?|respectfully submitted|advocate signature)\b/i, 'snippet', { cap: true }),
+    C(/\bread (?:it )?back\b/i, 'readback'),
     C(/\bstop (?:listening|dictation)\b/i, 'stop'),
     P(/\bfull stop\b/i, '.'), P(/\bcomma\b/i, ','), P(/\bsemi ?colon\b/i, ';'), P(/\bcolon\b/i, ':'),
     P(/\bquestion mark\b/i, '?'), P(/\b(?:open|start) (?:bracket|parenthesis)\b/i, '('),
@@ -154,7 +179,7 @@
       const before = rest.slice(0, best.m.index).trim();
       if (before) out.push({ t: 'text', v: before });
       const node = Object.assign({}, best.a);
-      if (node.cap) { node.k = best.m[1].toLowerCase(); delete node.cap; }
+      if (node.cap) { node.k = best.m[1].toLowerCase().replace(/^enclosures$/, 'enclosure'); delete node.cap; }
       out.push(node);
       rest = rest.slice(best.m.index + best.m[0].length);
     }
@@ -180,6 +205,22 @@
     'place and date': [
       { type: 'plain', text: 'Place:' },
       { type: 'plain', text: 'Date:' },
+    ],
+    'cause title': [
+      { type: 'heading', text: 'IN THE HIGH COURT OF ____________' },
+      { type: 'plain', text: 'Case No. ______ of 20___' },
+      { type: 'plain', text: 'Between:' },
+      { type: 'plain', text: '____________ ... Petitioner' },
+      { type: 'plain', text: 'And' },
+      { type: 'plain', text: '____________ ... Respondent' },
+    ],
+    'date line': [{ type: 'plain', text: 'Dated this ___ day of ____________, 20___.' }],
+    enclosure: [{ type: 'plain', text: 'Enclosures:' }],
+    'respectfully submitted': [{ type: 'plain', text: 'Respectfully submitted.' }],
+    'advocate signature': [
+      { type: 'plain', text: 'Counsel for the Petitioner' },
+      { type: 'plain', text: '(____________)' },
+      { type: 'plain', text: 'Advocate' },
     ],
     'affidavit opening': [
       { type: 'para', text: 'I, ____________, aged about ___ years, resident of ____________, do hereby solemnly affirm and state on oath as follows:' },
@@ -209,7 +250,7 @@
     'counter affidavit', 'vakalatnama', 'adjournment', 'aforesaid', 'hereinabove', 'prayer', 'quashing', 'anticipatory bail',
     'Telangana', 'Andhra Pradesh', 'Amaravati', 'High Court'];
 
-  const api = { autocorrect, parse, SNIPPETS, PRESETS, detectType, KEYTERMS };
+  const api = { autocorrect, parseWords, parse, SNIPPETS, PRESETS, detectType, KEYTERMS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
