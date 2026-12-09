@@ -17,6 +17,9 @@ textarea{display:block;width:100%;margin-top:3px;resize:vertical;font-size:14px}
 .stack button{display:block;width:100%;margin-top:8px;text-align:left}
 .row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.row>div{flex:1;min-width:0}.row small{color:var(--mut)}
 .tick{color:#2f6b3a;font-weight:700}
+.bar .strength{display:flex;align-items:center;gap:8px;margin:0;color:var(--bar-ink);font-size:13px}
+.bar .strength input{width:120px;padding:0;border:0;background:transparent;accent-color:var(--brass)}
+.bar .strength output{min-width:34px;font-weight:600}
 #meter{height:8px;background:var(--line);border-radius:4px;margin-top:10px;overflow:hidden}#meter i{display:block;height:100%;width:0;background:var(--brass);transition:width .1s}
 #practice{position:fixed;right:18px;bottom:18px;width:min(340px,92vw);background:var(--ui);border:1px solid var(--line);border-top:4px solid var(--brass);border-radius:10px;padding:12px 16px 14px;box-shadow:0 10px 30px #0004;z-index:6}
 #practice h3{margin:0 0 8px;font:600 16px Georgia,serif}#practice ol{margin:0 0 10px;padding-left:20px}#practice li{margin-bottom:5px;color:var(--mut)}
@@ -85,6 +88,8 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     <button id="read" title="Hear the draft read aloud">Read it back</button>
     <button id="spell" title="Check the draft for spelling mistakes">Check spelling</button>
     <button id="big" title="Make everything larger">Large text</button>
+    <label class="strength" title="How much background noise to remove. Higher removes more, but may cut a soft voice.">Noise reduction
+      <input id="strength" type="range" min="0" max="100" step="5" aria-label="Noise reduction strength"><output id="strengthVal"></output></label>
     <span class="grow"></span>
     <button id="clr">New draft</button>
     <button id="drafts">Earlier drafts</button>
@@ -99,7 +104,6 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     <h2>Voice</h2>
     <label>Accent <select id="lang"><option value="en-IN">Indian English</option><option value="en-GB">British English</option></select></label>
     <label>Recognition <select id="eng"><option value="dg">High accuracy</option><option value="br">Basic (free)</option></select></label>
-    <label>Noise reduction <select id="noise"><option value="off">Off</option><option value="normal">Normal</option><option value="strong">Strong</option></select></label>
     <div id="meter" title="Microphone level"><i></i></div>
     <p id="meterNote" style="font-size:12px;color:var(--mut);margin:6px 0 0">The level bar and tips work in High accuracy mode.</p>
     <label>Your Deepgram key (for high accuracy) <input id="dgkey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste key here"></label>
@@ -160,7 +164,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     <h3>To keep other sounds out of your draft</h3>
     <ol>
       <li>Use a headset or keep the microphone close to you. This makes the biggest difference.</li>
-      <li>Under Voice, keep <b>Noise reduction</b> on Normal. Choose Strong in a noisy room, or Off if your voice is being cut. The bar under it shows your microphone level, with a tip if you are too quiet or the room is too noisy. These work in High accuracy mode only.</li>
+      <li>Use the <b>Noise reduction</b> slider at the top. Around 40% suits most rooms. Slide higher in a noisy room, or lower or to Off if your voice is being cut. It changes at once while you speak. The bar under Voice shows your microphone level, with a tip if you are too quiet or the room is too noisy. These work in High accuracy mode only.</li>
       <li>When someone else speaks, say <b>stop listening</b> or press <b>Stop dictation</b>.</li>
       <li>If a stray phrase gets typed, say <b>scratch that</b> to remove it.</li>
     </ol>
@@ -388,7 +392,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     st.setProperty('--font', `"${S.font}", serif`); st.setProperty('--fs', S.size + 'pt'); st.setProperty('--ls', S.spacing);
     st.setProperty('--ml', S.left + 'cm'); st.setProperty('--mr', S.right + 'cm'); st.setProperty('--mt', S.top + 'cm'); st.setProperty('--mb', S.bottom + 'cm');
     ['font', 'size', 'spacing', 'left', 'right', 'top', 'bottom'].forEach((k) => { $(k).value = S[k]; });
-    $('type').value = S.type; $('lang').value = S.lang; $('noise').value = S.noise || 'normal';
+    $('type').value = S.type; $('lang').value = S.lang; setStrength();
     $('pageRule').textContent = `@page{size:A4;margin:${S.top}cm ${S.right}cm ${S.bottom}cm ${S.left}cm;@bottom-center{content:counter(page);font:10pt "${S.font}"}}`;
     save();
   }
@@ -515,7 +519,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
       if (!r.ok) throw new Error(j.error || r.status); auth = ['bearer', j.token];
     } catch (e) { say('High accuracy is unavailable just now. Using basic recognition.'); return startBrowser(); }
     let stream;
-    const cfg = E.NOISE[S.noise] || E.NOISE.normal;
+    const cfg = E.noiseFor(S.noiseLevel);
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: cfg.ns, autoGainControl: true } }); }
     catch (e) { say('The microphone is blocked. Allow it in your browser and try again.'); return; }
 
@@ -524,7 +528,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     for (const k of E.KEYTERMS.concat(myWords.map((w) => w[1]).slice(0, 40))) q.append('keyterm', k);
     const ws = new WebSocket('wss://api.deepgram.com/v1/listen?' + q, auth);
     const ctx = new AudioContext({ sampleRate: 16000 });
-    dg = { ws, ctx, stream, buf: '', lastSound: Date.now(), opened: false };
+    dg = { ws, ctx, stream, cfg, buf: '', lastSound: Date.now(), opened: false };
     listening = true;
     $('mic').classList.add('on'); $('mic').textContent = 'Stop dictation'; say('Connecting…');
     if (!page.lastElementChild) page.appendChild(mk('point')); focusEnd(active());
@@ -538,7 +542,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
       // Filter out low rumble and even out loud peaks before the audio is sent.
       let last = src;
       if (cfg.hp) {
-        const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = cfg.hp; last.connect(hp); last = hp;
+        const hp = ctx.createBiquadFilter(); dg.hp = hp; hp.type = 'highpass'; hp.frequency.value = cfg.hp; last.connect(hp); last = hp;
         const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -24; comp.knee.value = 30; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.25;
         last.connect(comp); last = comp;
       }
@@ -776,7 +780,17 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   page.addEventListener('paste', (e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
   page.addEventListener('input', () => { if (!page.children.length) page.appendChild(mk('point')); renumber(); autoDetect(); save(); });
 
-  $('noise').onchange = () => { S.noise = $('noise').value; if (listening) { stopListening(); startListening(); } save(); };
+  // Noise strength slider: applies at once while dictating (G19), restarting only when switching on or off.
+  function setStrength() {
+    if (S.noiseLevel == null) S.noiseLevel = { off: 0, strong: 80 }[S.noise] != null ? { off: 0, strong: 80 }[S.noise] : 40;
+    $('strength').value = S.noiseLevel; $('strengthVal').textContent = S.noiseLevel ? S.noiseLevel + '%' : 'Off';
+  }
+  $('strength').oninput = () => {
+    const was = S.noiseLevel, now = +$('strength').value; S.noiseLevel = now; setStrength();
+    if (dg && !!was !== !!now) { stopListening(); startListening(); }
+    else if (dg) { Object.assign(dg.cfg, E.noiseFor(now)); if (dg.hp) dg.hp.frequency.value = dg.cfg.hp; }
+    save();
+  };
   $('eng').onchange = () => { S.eng = $('eng').value; if (listening) { stopListening(); startListening(); } save(); };
   // ---------- each user's own key, kept only in this browser ----------
   let serverKey = false;

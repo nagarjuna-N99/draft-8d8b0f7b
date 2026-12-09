@@ -330,11 +330,12 @@
   // ---- 7. Noise handling for the microphone ------------------------------------
   // hp = rumble filter Hz, thr = quietest level counted as speech, k = how far above the room noise,
   // hang = chunks (about 0.13 s each) kept open after speech, conf = lowest word confidence kept.
-  const NOISE = {
-    off:    { hp: 0,   gate: false, thr: 0,     k: 0, hang: 0, conf: 0,    ns: false },
-    normal: { hp: 100, gate: true,  thr: 0.012, k: 2.5, hang: 4, conf: 0.35, ns: true },
-    strong: { hp: 160, gate: true,  thr: 0.02,  k: 4,   hang: 3, conf: 0.55, ns: true },
-  };
+  // Strength 0-100 from the slider: 0 is off, 40 is the old Normal, 80 the old Strong.
+  function noiseFor(level) {
+    const v = Math.max(0, Math.min(100, Number(level))); if (!(v > 0)) return { hp: 0, gate: false, thr: 0, k: 0, hang: 0, conf: 0, ns: false };
+    const t = v / 100;
+    return { hp: Math.round(60 + 120 * t), gate: true, thr: 0.008 + 0.017 * t, k: 1.5 + 3 * t, hang: Math.round(5 - 3 * t), conf: 0.15 + 0.5 * t, ns: true };
+  }
   // Tracks the room's steady noise and says whether each chunk of sound is speech.
   function makeGate(cfg) {
     let hang = 0, floor = 0.004, peak = 0;
@@ -362,7 +363,7 @@
     return { text: keep.map((w) => w.punctuated_word || w.word).join(' '), dropped: (words || []).length - keep.length };
   }
 
-  const api = { NOISE, makeGate, levelNote, filterWords, Spell, autocorrect, parseWords, parse, SNIPPETS, PRESETS, detectType, KEYTERMS };
+  const api = { noiseFor, makeGate, levelNote, filterWords, Spell, autocorrect, parseWords, parse, SNIPPETS, PRESETS, detectType, KEYTERMS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
