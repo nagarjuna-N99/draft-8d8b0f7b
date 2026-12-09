@@ -373,7 +373,104 @@
     return { text: keep.map((w) => w.punctuated_word || w.word).join(' '), dropped: (words || []).length - keep.length };
   }
 
-  const api = { noiseFor, makeGate, levelNote, filterWords, Spell, autocorrect, parseWords, parse, SNIPPETS, PRESETS, detectType, KEYTERMS };
+  // ---- 8. Voice check: scoring a passage the advocate reads aloud ---------------
+  const VOICE_TEXT = [
+    'The petitioner humbly submits that the respondent has failed to appear.',
+    'This court may kindly adjourn the hearing to a convenient date.',
+    'I solemnly affirm that the contents of this affidavit are true.',
+    'The notice was served by registered post on the opposite party.',
+    'May it please the court to grant the relief prayed for.',
+  ];
+  const voiceWords = (s) => String(s || '').toLowerCase().replace(/[\u2019]/g, "'").split(/[^a-z']+/).map((w) => w.replace(/^'+|'+$/g, '')).filter(Boolean);
+  // Lines up the words that were heard with the words that should have been read.
+  function alignWords(want, heard) {
+    // A look-alike word (same first three letters) costs less than an unrelated one, so petition lines up with petitioner.
+    const cost = (x, y) => (x === y ? 0 : x.slice(0, 3) === y.slice(0, 3) ? 0.6 : 1);
+    const n = want.length, m = heard.length, d = [];
+    for (let i = 0; i <= n; i++) { d[i] = new Array(m + 1).fill(0); d[i][0] = i; }
+    for (let j = 0; j <= m; j++) d[0][j] = j;
+    for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {
+      d[i][j] = Math.min(d[i - 1][j - 1] + cost(want[i - 1], heard[j - 1]), d[i - 1][j] + 1, d[i][j - 1] + 1);
+    }
+    const r = { matched: 0, subs: [], missed: [], extra: [] };
+    const same = (x, y) => Math.abs(x - y) < 1e-9;
+    let i = n, j = m;
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && same(d[i][j], d[i - 1][j - 1] + cost(want[i - 1], heard[j - 1]))) {
+        if (want[i - 1] === heard[j - 1]) r.matched++; else r.subs.unshift({ want: want[i - 1], heard: heard[j - 1] });
+        i--; j--;
+      } else if (i > 0 && same(d[i][j], d[i - 1][j] + 1)) { r.missed.unshift(want[i - 1]); i--; }
+      else { r.extra.unshift(heard[j - 1]); j--; }
+    }
+    r.accuracy = n ? r.matched / n : 0;
+    return r;
+  }
+  // Loudness, room noise and pauses from a list of sound levels (one number every dt seconds).
+  function analyseVoice(rms, dt) {
+    const n = rms.length; if (n < 8) return null;
+    const sorted = rms.slice().sort((a, b) => a - b);
+    const floor = Math.max(0.0005, sorted[Math.floor(0.05 * (n - 1))]);
+    const thr = Math.max(0.012, floor * 3);
+    const v = rms.map((x) => x > thr);
+    let first = -1, last = -1;
+    for (let i = 0; i < n - 1; i++) if (v[i] && v[i + 1]) { first = i; break; }
+    for (let i = n - 1; i > 0; i--) if (v[i] && v[i - 1]) { last = i; break; }
+    if (first < 0 || last <= first) return { floor, level: 0, spanSec: 0, speakSec: 0, pauses: 0, longest: 0, seconds: n * dt };
+    const loud = []; let pauses = 0, longest = 0, pauseSec = 0, run = 0;
+    for (let i = first; i <= last; i++) {
+      if (v[i]) { loud.push(rms[i]); if (run) { const s = run * dt; longest = Math.max(longest, s); if (s >= 1.5) { pauses++; pauseSec += s; } run = 0; } }
+      else run++;
+    }
+    loud.sort((a, b) => a - b);
+    const spanSec = (last - first + 1) * dt;
+    return { floor, level: loud[Math.floor(0.75 * (loud.length - 1))] || 0, spanSec, speakSec: Math.max(0.1, spanSec - pauseSec), pauses, longest, seconds: n * dt };
+  }
+  const grade = (v, good, fair) => (v >= good ? 'good' : v >= fair ? 'fair' : 'poor');
+  // Turns the measurements into plain-words rows. o = {accent, accuracy, wpm, audio, conf}
+  function judgeVoice(o) {
+    const items = [];
+    const pct = Math.round(o.accuracy * 100), lv = grade(o.accuracy, 0.9, 0.75);
+    items.push({ key: 'accent', label: 'Accent', value: (o.accent || 'Your accent') + ': ' + pct + '% understood', level: lv,
+      note: lv === 'good' ? 'Understood well.' : lv === 'fair' ? 'Most words were understood. A few were missed.' : 'Many words were missed. Try the other accent, or add the missed words to My words.' });
+    if (o.wpm == null) items.push({ key: 'speed', label: 'Speed', value: 'Not measured', level: null, note: 'There was too little speech to measure.' });
+    else {
+      const w = Math.round(o.wpm), lvl = w >= 85 && w <= 165 ? 'good' : w >= 65 && w <= 195 ? 'fair' : 'poor';
+      items.push({ key: 'speed', label: 'Speed', value: w + ' words a minute', level: lvl,
+        note: lvl === 'good' ? 'A good pace.' : w < 85 ? 'A little slow. Speak in steady phrases.' : 'A little fast. Slow down and pause between sentences.' });
+    }
+    const a = o.audio;
+    if (!a || !a.level) items.push({ key: 'audio', label: 'Volume and noise', value: 'Not measured', level: null, note: 'These are measured in High accuracy mode only.' });
+    else {
+      const vl = a.level < 0.02 ? 'poor' : a.level < 0.04 || a.level > 0.35 ? 'fair' : 'good';
+      items.push({ key: 'volume', label: 'Volume', value: a.level < 0.04 ? 'Quiet' : a.level > 0.35 ? 'Loud' : 'Good', level: vl,
+        note: vl === 'good' ? 'Loud enough.' : a.level > 0.35 ? 'Loud. Move a little back from the microphone.' : a.level < 0.02 ? 'Very quiet. Move closer or use a headset.' : 'A little quiet. Move closer to the microphone.' });
+      const ratio = a.level / Math.max(a.floor, 0.001), nl = a.floor > 0.02 || ratio < 3 ? 'poor' : a.floor > 0.01 || ratio < 5 ? 'fair' : 'good';
+      items.push({ key: 'noise', label: 'Background noise', value: nl === 'good' ? 'Low' : nl === 'fair' ? 'Some' : 'High', level: nl,
+        note: nl === 'good' ? 'A quiet room.' : nl === 'fair' ? 'Some noise. A headset will help.' : 'The room is noisy. Use a headset or move somewhere quieter.' });
+      const pl = a.pauses <= 3 ? 'good' : a.pauses <= 6 ? 'fair' : 'poor';
+      items.push({ key: 'pauses', label: 'Pauses', value: a.pauses === 1 ? '1 long pause' : a.pauses + ' long pauses', level: pl,
+        note: pl === 'good' ? 'Steady.' : 'Many long pauses. Try to read each line in one go.' });
+    }
+    if (o.conf != null) {
+      const cl = grade(o.conf, 0.9, 0.75);
+      items.push({ key: 'clarity', label: 'Clarity', value: Math.round(o.conf * 100) + '% sure', level: cl,
+        note: cl === 'good' ? 'The recogniser was sure of what it heard.' : cl === 'fair' ? 'It was unsure of some words.' : 'It was often unsure. Speak a little slower and clearer.' });
+    }
+    const ls = items.map((x) => x.level).filter(Boolean);
+    const overall = ls.indexOf('poor') >= 0 ? 'poor' : ls.indexOf('fair') >= 0 ? 'fair' : 'good';
+    return { items, overall, summary: overall === 'good' ? 'Your voice suits dictation well.' : overall === 'fair' ? 'Dictation will work. A few changes will help.' : 'Dictation may be hard until you fix the points marked Needs care.' };
+  }
+  // A Noise reduction setting worth trying, or null when the current one is fine.
+  function suggestNoise(audio, current) {
+    if (!audio || !audio.level) return null;
+    const ratio = audio.level / Math.max(audio.floor, 0.001);
+    if (audio.floor > 0.02 || ratio < 3) return current < 70 ? 70 : null;
+    if (audio.floor > 0.01 || ratio < 5) return current < 55 ? 55 : null;
+    if (audio.level < 0.04 && current > 50) return 40;
+    return null;
+  }
+
+  const api = { noiseFor, makeGate, levelNote, filterWords, Spell, autocorrect, parseWords, parse, SNIPPETS, PRESETS, detectType, KEYTERMS, VOICE_TEXT, voiceWords, alignWords, analyseVoice, judgeVoice, suggestNoise };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

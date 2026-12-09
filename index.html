@@ -8,51 +8,58 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#17243d">
 <style>
-:root{--bg:#eeebe4;--ui:#fbfaf7;--ink:#1d2433;--mut:#5f6675;--line:#dcd6ca;--bar:#17243d;--bar-ink:#f4f1e8;--acc:#17243d;--acc-ink:#fff;--brass:#a9833f;--red:#9f2d2d;--pvbg:#cfcac0}
-@media (prefers-color-scheme:dark){:root{--bg:#14171e;--ui:#1d222c;--ink:#e7e4dc;--mut:#a2a8b6;--line:#333a48;--bar:#0f1828;--acc:#c6a366;--acc-ink:#14171e;--brass:#c6a366;--pvbg:#0d1016}}
+:root{--bg:#eeebe4;--ui:#fbfaf7;--ink:#1d2433;--mut:#5a6171;--hint:#6b7180;--line:#ddd7cb;--bar:#17243d;--bar-ink:#f4f1e8;--acc:#17243d;--acc-ink:#fff;--brass:#a9833f;--rec:#9f2d2d;--warn:#9f2d2d;--ok:#2f6b3a;--fair:#8a5a00;--pvbg:#cfcac0;--t-sm:13px;--t-md:15px;--t-lg:17px;--t-xl:20px;--r:6px;--rl:10px}
+@media (prefers-color-scheme:dark){:root{--bg:#14171e;--ui:#1d222c;--ink:#e7e4dc;--mut:#a9afbc;--hint:#9aa1af;--line:#333a48;--bar:#0f1828;--acc:#c6a366;--acc-ink:#14171e;--brass:#c6a366;--warn:#f09a9a;--ok:#86d19a;--fair:#e0b457;--pvbg:#0d1016}}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
-button,select,input,textarea{font:inherit;color:inherit;background:var(--ui);border:1px solid var(--line);border-radius:6px;padding:7px 12px}
-textarea{display:block;width:100%;margin-top:3px;resize:vertical;font-size:14px}
-.stack button{display:block;width:100%;margin-top:8px;text-align:left}
-.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.row>div{flex:1;min-width:0}.row small{color:var(--mut)}
-.tick{color:#2f6b3a;font-weight:700}
-.bar .strength{display:flex;align-items:center;gap:8px;margin:0;color:var(--bar-ink);font-size:13px}
-.bar .strength input{width:120px;padding:0;border:0;background:transparent;accent-color:var(--brass)}
-.bar .strength output{min-width:34px;font-weight:600}
-.lbl{font-size:12px;color:var(--mut)}
-#meter{height:8px;background:var(--line);border-radius:4px;margin-top:4px;overflow:hidden}#meter i{display:block;height:100%;width:0;background:var(--brass);transition:width .1s}
-#practice{position:fixed;right:18px;bottom:18px;width:min(340px,92vw);background:var(--ui);border:1px solid var(--line);border-top:4px solid var(--brass);border-radius:10px;padding:12px 16px 14px;box-shadow:0 10px 30px #0004;z-index:6}
-#practice h3{margin:0 0 8px;font:600 16px Georgia,serif}#practice ol{margin:0 0 10px;padding-left:20px}#practice li{margin-bottom:5px;color:var(--mut)}
-#practice li.cur{color:var(--ink);font-weight:600}#practice li.done{text-decoration:line-through}
-body.big{font-size:18px}
-body.big button,body.big select,body.big input,body.big textarea{font-size:17px;padding:10px 16px}
-body.big main{grid-template-columns:310px minmax(0,1fr)}
-body.big label{font-size:15px}body.big .brand{font-size:24px}body.big #status{font-size:16px}
-body.big dialog{font-size:18px}
-body.big .bar #mic{font-size:19px;padding:14px 28px}body.big .bar .strength{font-size:16px}body.big .bar .strength input{width:150px}body.big #docbar button{font-size:17px}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--t-md)/1.5 "Segoe UI",system-ui,sans-serif}
+body.big{--t-sm:15px;--t-md:18px;--t-lg:20px;--t-xl:24px}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--ui);border:1px solid var(--line);border-radius:var(--r);padding:8px 14px;line-height:1.3}
+body.big button,body.big select,body.big input,body.big textarea{padding:10px 16px}
 button{cursor:pointer}button:hover{border-color:var(--brass)}
+::placeholder{color:var(--hint);opacity:1}
 :focus-visible{outline:2px solid var(--brass);outline-offset:2px}
-header{position:sticky;top:0;z-index:5;background:var(--bar);color:var(--bar-ink);border-bottom:3px solid var(--brass)}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 24px;background:var(--bar);color:var(--bar-ink)}
-#docbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 24px;background:var(--ui);border-bottom:1px solid var(--line)}
-.brand{font:600 20px Georgia,"Times New Roman",serif;margin-right:20px}
-.bar button{background:transparent;color:var(--bar-ink);border-color:#ffffff40}
-.bar button:hover{border-color:var(--brass)}
-.bar #mic{background:var(--bar-ink);color:#17243d;border-color:var(--bar-ink);font-weight:600;padding:12px 26px;font-size:16px}
-#mic::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:9px}
-.bar #mic.on{background:var(--red);color:#fff;border-color:var(--red)}
+textarea{display:block;width:100%;margin-top:4px;resize:vertical}
+button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+.note{font-size:var(--t-sm);color:var(--mut);margin:6px 0 0}
+.warn{color:var(--warn);font-weight:600}
+.tick{color:var(--ok);font-weight:700}
+.row{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.row>div{flex:1;min-width:0}.row small{font-size:var(--t-sm);color:var(--mut)}
+.grow{flex:1}
+
+header{position:sticky;top:0;z-index:5;background:var(--bar);color:var(--bar-ink)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 24px;background:var(--bar);color:var(--bar-ink)}
+.brand{font:600 var(--t-xl)/1.1 Georgia,"Times New Roman",serif;margin-right:16px}
+.bar button{background:transparent;color:var(--bar-ink);border-color:#ffffff55}
+.bar #mic{background:var(--bar-ink);color:#17243d;border-color:var(--bar-ink);font-weight:600;padding:11px 24px;font-size:var(--t-lg)}
+body.big .bar #mic{padding:14px 28px}
+#mic::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--rec);margin-right:9px}
+.bar #mic.on{background:var(--rec);color:#fff;border-color:var(--rec)}
 #mic.on::before{background:#fff;border-radius:1px;animation:p 1.2s infinite}
 @keyframes p{50%{opacity:.35}}
-.grow{flex:1}
-#status{padding:7px 24px;background:var(--ui);color:var(--mut);border-bottom:1px solid var(--line);font-size:13px;display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap}
+.bar .strength{display:flex;align-items:center;gap:8px;margin:0;color:var(--bar-ink);font-size:var(--t-sm)}
+.bar .strength input{width:120px;margin:0;padding:0;border:0;background:transparent;accent-color:var(--brass)}
+body.big .bar .strength input{width:150px}
+.bar .strength output{min-width:36px;font-weight:600}
+#status{padding:6px 24px;background:var(--ui);color:var(--mut);border-bottom:1px solid var(--line);font-size:var(--t-sm);display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap}
 #status b{color:var(--ink);font-weight:600}
-main{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;padding:24px;align-items:start}
-aside{background:var(--ui);border:1px solid var(--line);border-radius:10px;padding:6px 16px 16px}
-aside h2{font:600 15px Georgia,serif;margin:14px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-label{display:block;color:var(--mut);font-size:12px;margin-top:10px}
-label select,label input{display:block;width:100%;margin-top:3px;color:var(--ink);font-size:14px}
+#docbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 24px;background:var(--ui);border-bottom:1px solid var(--line)}
+
+main{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;padding:24px;align-items:start}
+body.big main{grid-template-columns:320px minmax(0,1fr)}
+aside{background:var(--ui);border:1px solid var(--line);border-radius:var(--rl);padding:0 16px}
+details.sec{border-bottom:1px solid var(--line)}details.sec:last-child{border-bottom:0}
+details.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:12px 0;font:600 var(--t-md)/1.3 Georgia,"Times New Roman",serif}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"";width:7px;height:7px;margin:0 3px 3px 0;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .15s}
+details.sec[open]>summary::after{transform:rotate(-135deg);margin-bottom:-3px}
+.secbody{padding:0 0 14px}
+label{display:block;color:var(--mut);font-size:var(--t-sm);margin-top:12px}
+.secbody>label:first-child{margin-top:0}
+label select,label input{display:block;width:100%;margin-top:4px;color:var(--ink);font-size:var(--t-md)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.stack button{display:block;width:100%;margin-top:8px;text-align:left}.stack button:first-child{margin-top:0}
+#meter,#vcMeter{height:6px;background:var(--line);border-radius:3px;margin-top:4px;overflow:hidden}#meter i,#vcMeter i{display:block;height:100%;width:0;background:var(--brass);transition:width .1s}
+
 #wrap{overflow:auto;padding-bottom:12px}
 #page{background:#fff;color:#000;width:var(--pw,21cm);min-height:var(--ph,29.7cm);margin:0 auto;box-shadow:0 1px 3px #0002,0 10px 30px #0002;outline:none;
   padding:var(--mt) var(--mr) var(--mb) var(--ml);font-family:var(--font);font-size:var(--fs);line-height:calc(var(--ls) * var(--lhf,1.15))}
@@ -60,26 +67,31 @@ label select,label input{display:block;width:100%;margin-top:3px;color:var(--ink
 #page p.heading{text-align:center;font-weight:700;text-decoration:underline;text-indent:0}
 #page p.plain{text-indent:0;text-align:left}
 #page p.point::before{content:attr(data-n) "\00a0\00a0"}
-#page p:only-child:empty::after{content:"Press Start dictation, say \201Cheading\201D  and then your title.";color:#8a8f99}
+#page p:only-child:empty::after{content:"Press Start dictation and say \"heading\", then your title.";color:#6b7180}
 #page.reflow{width:100%;min-height:60vh;margin:0;padding:18px 22px}
 body.big #page.reflow{font-size:calc(var(--fs) * 1.25)}
-dialog{width:min(660px,94vw);max-height:88vh;padding:0;border:0;border-top:4px solid var(--brass);border-radius:10px;background:var(--ui);color:var(--ink);box-shadow:0 20px 60px #0006}
+
+dialog{width:min(680px,94vw);max-height:88vh;padding:0;border:0;border-top:3px solid var(--brass);border-radius:var(--rl);background:var(--ui);color:var(--ink);box-shadow:0 20px 60px #0006}
 dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#0d1424b3}
-dialog h2{margin:0;padding:18px 28px 12px;font:600 22px Georgia,serif;border-bottom:1px solid var(--line)}
-dialog .body{overflow:auto;padding:4px 28px 16px;line-height:1.6}
-dialog h3{margin:18px 0 6px;font:600 15px Georgia,serif}
+dialog h2{margin:0;padding:16px 24px 12px;font:600 var(--t-xl)/1.2 Georgia,"Times New Roman",serif;border-bottom:1px solid var(--line)}
+dialog .body{overflow:auto;padding:4px 24px 16px;line-height:1.6}
+dialog h3{margin:20px 0 6px;font:600 var(--t-md)/1.3 Georgia,"Times New Roman",serif}
 dialog a{color:inherit}dialog ol,dialog ul{padding-left:20px;margin:0}dialog li{margin-bottom:4px}
 table{width:100%;border-collapse:collapse}
 td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
 td:first-child{width:46%;padding-right:14px;font-weight:600}
-dialog .foot{border-top:1px solid var(--line);padding:14px 28px;display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
-#folderInfo{flex:1 1 100%;font-size:13px;color:var(--mut)}
-button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17243d;color:#fff;padding:8px 18px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none}
-#toast.show{opacity:.96}
+dialog .foot{border-top:1px solid var(--line);padding:12px 24px;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#folderInfo{flex:1 1 100%;font-size:var(--t-sm);color:var(--mut)}
+
+#practice{position:fixed;right:18px;bottom:18px;width:min(340px,92vw);background:var(--ui);border:1px solid var(--line);border-radius:var(--rl);padding:12px 16px 14px;box-shadow:0 10px 30px #0004;z-index:6}
+#practice h3{margin:0 0 8px;font:600 var(--t-md) Georgia,"Times New Roman",serif}#practice ol{margin:0 0 10px;padding-left:20px}#practice li{margin-bottom:5px;color:var(--mut)}
+#practice li.cur{color:var(--ink);font-weight:600}#practice li.done{text-decoration:line-through}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);max-width:min(560px,92vw);background:var(--bar);color:var(--bar-ink);border:1px solid #ffffff26;padding:10px 18px;border-radius:var(--r);box-shadow:0 6px 20px #0004;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:.97}
+
 #pvDlg{width:min(1040px,96vw);height:92vh;max-height:92vh}
-.pvtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 28px;border-bottom:1px solid var(--line)}
-#pvInfo{color:var(--mut);font-size:13px;flex:1 1 260px}
+.pvtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 24px;border-bottom:1px solid var(--line)}
+#pvInfo{color:var(--mut);font-size:var(--t-sm);flex:1 1 260px}
 .pvzoom{display:flex;align-items:center;gap:8px}.pvzoom output{min-width:48px;text-align:center;font-weight:600}
 #pvScroll{flex:1;min-height:0;overflow:auto;background:var(--pvbg);padding:18px 0}
 #pvPages{width:max-content;margin:0 auto;padding:0 18px}
@@ -91,15 +103,26 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
 .pvflow p.pl{text-indent:0;text-align:left}
 .pvnum{position:absolute;left:0;right:0;bottom:1.25cm;text-align:center;font:10pt/1.15 "Times New Roman",serif}
 .pvprobe{position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none}
-#pvNote{flex:1 1 340px;align-self:center;font-size:12px;color:var(--mut)}
+#pvNote{flex:1 1 340px;align-self:center;font-size:var(--t-sm);color:var(--mut)}
+
+.wide{display:block;width:100%;margin-top:12px}
+#vcPassage{margin:14px 0 6px;padding:10px 18px;background:#fff;color:#000;border:1px solid var(--line);border-radius:var(--r);font:var(--t-lg)/1.7 Georgia,"Times New Roman",serif}
+#vcPassage p{margin:6px 0}#vcPassage .n{display:inline-block;width:22px;color:#6b7180;font:var(--t-sm) "Segoe UI",system-ui,sans-serif}
+#vcLive{margin:10px 0 0;min-height:1.5em}
+.vcsum{margin:14px 0 4px;padding-left:10px;border-left:3px solid var(--line)}
+.vcsum.good{border-color:var(--ok)}.vcsum.fair{border-color:var(--fair)}.vcsum.poor{border-color:var(--warn)}
+.vcr{display:grid;grid-template-columns:140px 1fr auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.vcl{font-weight:600}.vcv small{display:block;font-size:var(--t-sm);color:var(--mut)}
+.vcb{font-size:var(--t-sm);font-weight:600;white-space:nowrap}.vcb.good{color:var(--ok)}.vcb.fair{color:var(--fair)}.vcb.poor{color:var(--warn)}
 @media (max-width:900px){
+  .vcr{grid-template-columns:1fr auto}.vcl{grid-column:1/-1}
   #pvDlg{width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;border-radius:0;margin:0}
   #pvDlg h2{padding:10px 16px 8px;font-size:18px}
   .pvtop{padding:8px 16px}
   #pvDlg .foot{padding:10px 16px}
   #pvNote{display:none}
   header{display:contents}
-  #status{position:sticky;top:0;z-index:5;border-bottom:3px solid var(--brass)}
+  #status{position:sticky;top:0;z-index:5}
   .bar,#status,#docbar{padding-left:12px;padding-right:12px}
   .bar .brand{width:100%;margin:0}
   .bar #mic{position:fixed;right:14px;bottom:14px;z-index:8;border-radius:999px;padding:15px 24px;box-shadow:0 6px 22px #0007}
@@ -116,20 +139,20 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
 <header>
   <div class="bar">
     <span class="brand">Advocate Voice Draft</span>
-    <button id="mic" title="Start or stop with the F2 key">Start dictation</button>
-    <button id="undo" title="Undo the last dictated change">Undo</button>
+    <button id="mic" title="Start or stop (F2)">Start dictation</button>
+    <button id="undo" title="Undo the last change">Undo</button>
     <button id="read" title="Hear the draft read aloud">Read it back</button>
     <button id="spell" title="Check the draft for spelling mistakes">Check spelling</button>
-    <button id="big" title="Makes the screen larger for reading. Your saved file keeps its normal size.">Large text</button>
-    <label class="strength" title="How much background noise to remove. Higher removes more, but may cut a soft voice.">Noise reduction
+    <button id="big" title="Bigger text on screen. Your saved file is not changed.">Large text</button>
+    <label class="strength" title="Higher removes more background noise, but may cut a soft voice.">Noise reduction
       <input id="strength" type="range" min="0" max="100" step="5" aria-label="Noise reduction strength"><output id="strengthVal"></output></label>
   </div>
-  <div id="status"><span id="msg" role="status" aria-live="polite">Ready when you are.</span><span id="modeNote" hidden style="color:var(--red);font-weight:600">Basic mode is less accurate. Please check every line.</span><span id="saveState"></span></div>
+  <div id="status"><span id="msg" role="status" aria-live="polite">Ready.</span><span id="modeNote" class="warn" hidden>Basic mode makes more mistakes. Check every line.</span><span id="saveState"></span></div>
 </header>
 <nav id="docbar" aria-label="Document actions">
   <button id="clr">New draft</button>
   <button id="drafts">Earlier drafts</button>
-  <button id="prev" title="See how the pages will look when saved">Preview pages</button>
+  <button id="prev" title="See the pages as they will be saved">Preview pages</button>
   <button id="exp">Download Word</button>
   <button id="prn">Print or save PDF</button>
   <span class="grow"></span>
@@ -137,69 +160,91 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
 </nav>
 <main>
   <aside>
-    <h2>Voice</h2>
-    <label>Accent <select id="lang"><option value="en-IN">Indian English</option><option value="en-GB">British English</option></select></label>
-    <label>Recognition <select id="eng"><option value="dg">High accuracy</option><option value="br">Basic (free)</option></select></label>
-    <div class="lbl" style="margin-top:12px">Microphone level</div>
-    <div id="meter" title="Microphone level" role="img" aria-label="Microphone level"><i></i></div>
-    <p id="meterNote" style="font-size:12px;color:var(--mut);margin:6px 0 0">The level bar and tips work in High accuracy mode.</p>
-    <label>Your Deepgram key (for high accuracy) <input id="dgkey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste key here"></label>
-    <div class="pair"><button id="keysave" style="margin-top:8px">Save key</button><button id="keydel" style="margin-top:8px">Remove</button></div>
-    <p id="keyinfo" style="font-size:12px;color:var(--mut);margin:8px 0 0"></p>
-    <h2>Document</h2>
-    <label>Type of document
-      <select id="type">
-        <option value="auto">Detect from the title</option>
-        <option value="petition">Petition or pleading</option>
-        <option value="affidavit">Affidavit</option>
-        <option value="notice">Legal notice</option>
-        <option value="plain">Plain document</option>
-      </select></label>
-    <h2>Page setup</h2>
-    <label>Paper <select id="paper"><option value="a4">A4</option><option value="legal">Legal</option></select></label>
-    <label>Font <select id="font"><option>Times New Roman</option><option>Arial</option><option>Cambria</option><option>Calibri</option></select></label>
-    <div class="pair">
-      <label>Font size <input id="size" type="number" min="9" max="20" step="1"></label>
-      <label>Line spacing <input id="spacing" type="number" min="1" max="3" step="0.05"></label>
-      <label>Left (cm) <input id="left" type="number" step="0.1" min="0.5"></label>
-      <label>Right (cm) <input id="right" type="number" step="0.1" min="0.5"></label>
-      <label>Top (cm) <input id="top" type="number" step="0.1" min="0.5"></label>
-      <label>Bottom (cm) <input id="bottom" type="number" step="0.1" min="0.5"></label>
-    </div>
-    <h2>My words</h2>
-    <label>Names and terms to always spell your way
-      <textarea id="words" rows="4" spellcheck="false" placeholder="One per line, for example:&#10;Sample Name&#10;heard word = Correct spelling"></textarea></label>
-    <h2>Help and setup</h2>
-    <div class="stack">
-      <button id="setup">Set up for me</button>
-      <button id="practiceBtn">Practise dictating</button>
-      <button id="folder" title="Choose where your drafts are saved">Save folder</button>
-      <button id="install">Add to desktop</button>
-    </div>
+    <details class="sec" open>
+      <summary>Voice</summary>
+      <div class="secbody">
+        <label>Accent <select id="lang"><option value="en-IN">Indian English</option><option value="en-GB">British English</option></select></label>
+        <label>Recognition <select id="eng"><option value="dg">High accuracy</option><option value="br">Basic (free)</option></select></label>
+        <label>Microphone level
+          <div id="meter" title="Microphone level" role="img" aria-label="Microphone level"><i></i></div></label>
+        <p id="meterNote" class="note">The level bar works with High accuracy only.</p>
+        <label>Deepgram key <input id="dgkey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key"></label>
+        <div class="pair"><button id="keysave" style="margin-top:8px">Save key</button><button id="keydel" style="margin-top:8px">Remove</button></div>
+        <p id="keyinfo" class="note"></p>
+        <button id="vcheck" class="wide">Check my voice</button>
+      </div>
+    </details>
+    <details class="sec">
+      <summary>Document</summary>
+      <div class="secbody">
+        <label>Type
+          <select id="type">
+            <option value="auto">Detect from the title</option>
+            <option value="petition">Petition or pleading</option>
+            <option value="affidavit">Affidavit</option>
+            <option value="notice">Legal notice</option>
+            <option value="plain">Plain document</option>
+          </select></label>
+      </div>
+    </details>
+    <details class="sec">
+      <summary>Page setup</summary>
+      <div class="secbody">
+        <label>Paper <select id="paper"><option value="a4">A4</option><option value="legal">Legal</option></select></label>
+        <label>Font <select id="font"><option>Times New Roman</option><option>Arial</option><option>Cambria</option><option>Calibri</option></select></label>
+        <div class="pair">
+          <label>Font size <input id="size" type="number" min="9" max="20" step="1"></label>
+          <label>Line spacing <input id="spacing" type="number" min="1" max="3" step="0.05"></label>
+          <label>Left (cm) <input id="left" type="number" step="0.1" min="0.5"></label>
+          <label>Right (cm) <input id="right" type="number" step="0.1" min="0.5"></label>
+          <label>Top (cm) <input id="top" type="number" step="0.1" min="0.5"></label>
+          <label>Bottom (cm) <input id="bottom" type="number" step="0.1" min="0.5"></label>
+        </div>
+      </div>
+    </details>
+    <details class="sec">
+      <summary>My words</summary>
+      <div class="secbody">
+        <label>Names and terms to spell your way
+          <textarea id="words" rows="4" spellcheck="false" placeholder="One per line:&#10;Name to keep&#10;heard as = correct spelling"></textarea></label>
+      </div>
+    </details>
+    <details class="sec" open>
+      <summary>Help</summary>
+      <div class="secbody stack">
+        <button id="setup">Set up for me</button>
+        <button id="practiceBtn">Practise dictating</button>
+        <button id="folder" title="Choose where drafts are saved">Save folder</button>
+        <button id="install">Add to desktop</button>
+      </div>
+    </details>
   </aside>
   <div id="wrap"><div id="page" contenteditable="true" spellcheck="true" lang="en-IN" role="textbox" aria-multiline="true" aria-label="Draft page"></div></div>
 </main>
 <dialog id="help" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Read Me</h2>
   <div class="body">
-    <p>This app types your draft while you speak. It fixes spelling, writes legal words in the right form and sets up the page for you. Read this once. You can open it again with the <b>Read Me</b> button at the top.</p>
+    <p>This app types your draft while you speak. It fixes spelling, writes legal words in the right form and sets up the page. You can open this guide again with the <b>Read Me</b> button.</p>
 
     <h3>Getting started</h3>
     <ol>
-      <li>Use <b>Chrome</b> or <b>Edge</b> on a laptop. These work best.</li>
-      <li>Press <b>Set up for me</b> (below, or on the left). It takes you through three small steps: your voice key, your save folder, and a short practice.</li>
-      <li><b>Voice key:</b> make a free account at <a href="https://deepgram.com" target="_blank" rel="noopener">deepgram.com</a>, create an API key, paste it under <b>Voice</b> on the left and press <b>Save key</b>. You do this only once. With a key, typing is much more accurate.</li>
-      <li><b>Save folder:</b> press <b>Start drafting</b> below and choose a folder. Your work is saved there as a Word file while you speak.</li>
-      <li>Press <b>Start dictation</b> (or the <b>F2</b> key). Allow the microphone. Speak as you would to a typist, and stop for a moment before a command.</li>
-      <li>To open the app from an icon next time, press <b>Add to desktop</b> on the left.</li>
+      <li>Use Chrome or Edge on a laptop.</li>
+      <li>Press <b>Set up for me</b>. It takes you through three steps: your voice key, your save folder and a short practice.</li>
+      <li>Voice key: make a free account at <a href="https://deepgram.com" target="_blank" rel="noopener">deepgram.com</a>, create an API key and paste it under Voice on the left. Press <b>Save key</b>. You do this once. With a key, typing is much more accurate.</li>
+      <li>Save folder: press <b>Start drafting</b> below and choose a folder. Your work is saved there as a Word file while you speak.</li>
+      <li>Press <b>Start dictation</b> (or F2) and allow the microphone. Speak as you would to a typist, and pause before a command.</li>
+      <li>To open the app from an icon next time, press <b>Add to desktop</b>.</li>
     </ol>
 
     <h3>Two kinds of voice typing</h3>
     <ul>
-      <li><b>High accuracy</b> uses your Deepgram key. This is the one to use for real work.</li>
-      <li><b>Basic (free)</b> needs no key, but it makes more mistakes and understands commands less well. When it is on, a red note at the top reminds you to check every line.</li>
-      <li>If dictation does not start, the app tells you why. On an iPad, switch on <b>Dictation</b> and <b>Siri</b> in Settings, then try again.</li>
+      <li>High accuracy uses your Deepgram key. Use it for real work.</li>
+      <li>Basic (free) needs no key, but it makes more mistakes and understands commands less well. A red note at the top reminds you to check every line.</li>
+      <li>If dictation does not start, the app says why. On an iPad, turn on Dictation and Siri in Settings.</li>
     </ul>
+
+    <h3>Voice check</h3>
+    <p>Press <b>Check my voice</b> under Voice on the left and read the five lines aloud. The app shows how well it understood your accent, how fast you speak, how loud you are, how noisy the room is, how many long pauses you made and how sure it was of your words. It lists the words it got wrong and suggests changes, such as a Noise reduction setting or the other accent. Nothing goes into your draft. Volume, noise and pauses are measured in High accuracy mode only.</p>
 
     <h3>What to say: writing</h3>
     <table>
@@ -207,7 +252,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
       <tr><td>First point, Next point</td><td>Starts a numbered paragraph. Say "first point" after a pause.</td></tr>
       <tr><td>New paragraph</td><td>Starts a paragraph without a number.</td></tr>
       <tr><td>New line</td><td>Goes to the next line.</td></tr>
-      <tr><td>Full stop, Comma, Colon, Semicolon, Question mark</td><td>Adds that mark. Say these aloud, because the app does not add punctuation by itself.</td></tr>
+      <tr><td>Full stop, Comma, Colon, Semicolon, Question mark</td><td>Adds that mark. Say it aloud, because the app does not add punctuation by itself.</td></tr>
       <tr><td>Open bracket, Close bracket, Open quote, Close quote</td><td>Adds the bracket or quotation mark.</td></tr>
     </table>
 
@@ -221,7 +266,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     </table>
 
     <h3>What to say: ready-made parts</h3>
-    <p>Say "insert" and then the name. The blanks (____) are for you to click and fill in.</p>
+    <p>Say "insert" and then the name. Click the blanks (____) on the page to fill them in.</p>
     <table>
       <tr><td>Insert cause title</td><td>The court heading, with the Between and And lines.</td></tr>
       <tr><td>Insert affidavit opening</td><td>The first lines of an affidavit.</td></tr>
@@ -239,60 +284,58 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
       <tr><td>Set up as affidavit, petition, pleading, legal notice, or plain document</td><td>Sets the font, size, spacing and margins for that kind of document. After this, the app stops choosing for you.</td></tr>
       <tr><td>Double space, Single space, One and a half space</td><td>Changes the gap between lines.</td></tr>
       <tr><td>Legal size paper, A4 paper</td><td>Changes the paper size.</td></tr>
-      <tr><td>Font size 12, Font Arial</td><td>Changes the size or the font. You can use Times New Roman, Arial, Calibri or Cambria.</td></tr>
+      <tr><td>Font size 12, Font Arial</td><td>Changes the size or the font: Times New Roman, Arial, Calibri or Cambria.</td></tr>
     </table>
-    <p>You can also change all of these by hand under <b>Page setup</b> on the left. If you do not choose anything, the app looks at the title you say (affidavit, petition, notice) and picks a layout.</p>
+    <p>You can also change these by hand: open <b>Page setup</b> on the left. If you choose nothing, the app reads the title you say (affidavit, petition, notice) and picks a layout.</p>
 
     <h3>Mistakes are fixed for you</h3>
     <ul>
-      <li>Common spelling mistakes are corrected as you speak.</li>
-      <li>After each phrase, the app also fixes mistakes it is sure about, and shows a small note, for example "Corrected: recieve → receive".</li>
-      <li>Press <b>Check spelling</b> at the top to check the whole draft. It shows what was changed (with an <b>Undo</b>) and lists doubtful words. For each doubtful word you can pick a suggestion, press <b>Keep</b>, or press <b>Add to My words</b>. Names and words that start with a capital letter are left alone.</li>
-      <li>Legal words are written the proper way, for example Hon'ble, Vs., Section 138, N.I. Act and W.P. No.</li>
+      <li>Common spelling mistakes are fixed as you speak.</li>
+      <li>After each phrase, the app also fixes mistakes it is sure about and shows a small note, such as "Corrected: recieve → receive".</li>
+      <li><b>Check spelling</b> checks the whole draft. It shows what changed (with an <b>Undo</b>) and lists doubtful words. For each one, pick a suggestion, press <b>Keep</b> or press <b>Add to My words</b>. Names and words with a capital letter are left alone.</li>
+      <li>Legal words are written the proper way: Hon'ble, Vs., Section 138, N.I. Act, W.P. No.</li>
       <li>Money is written the Indian way after "rupees" or "Rs.", for example Rs. 15,00,000.</li>
-      <li>Sentences and the names of the parties begin with capital letters.</li>
-      <li><b>My words</b> (on the left): type the names and terms you use often, one on each line, so they are always spelled your way. If the app keeps hearing a word wrongly, write it as <b>what it hears = what you want</b>.</li>
+      <li>Sentences and party names start with capital letters.</li>
+      <li><b>My words</b> (on the left): list the names and terms you use often, one per line. If the app keeps mishearing a word, write it as what it hears = what you want.</li>
     </ul>
 
-    <h3>To keep other sounds out of your draft</h3>
+    <h3>To keep other sounds out</h3>
     <ol>
-      <li>Use a headset, or keep the microphone close to you. This makes the biggest difference.</li>
-      <li>Use the <b>Noise reduction</b> slider at the top. Around 40% suits most rooms. Move it higher in a noisy room. Move it lower, or to Off, if your voice gets cut. It changes at once while you speak.</li>
-      <li>Under <b>Voice</b>, the level bar shows how loud you are. It also tells you if you are too quiet or the room is too noisy.</li>
-      <li>The app leaves out words it is not sure it heard, and says how many.</li>
-      <li>When someone else is speaking, say <b>stop listening</b> or press <b>Stop dictation</b>.</li>
-      <li>If a stray phrase gets typed, say <b>scratch that</b>.</li>
-      <li>Noise reduction and the level bar work in High accuracy mode only. If you are silent for 20 seconds, dictation pauses by itself.</li>
+      <li>Use a headset, or keep the microphone close. This helps most.</li>
+      <li>Set <b>Noise reduction</b> at the top. About 40% suits most rooms. Go higher in a noisy room, and lower (or Off) if your voice is cut. It changes at once.</li>
+      <li>Under Voice, the level bar shows how loud you are. It also says if you are too quiet or the room is too noisy.</li>
+      <li>Words the app is not sure it heard are left out, and it tells you how many.</li>
+      <li>If someone else is speaking, say "stop listening" or press <b>Stop dictation</b>. If a stray phrase is typed, say "scratch that".</li>
+      <li>Noise reduction and the level bar work in High accuracy only. After 20 seconds of silence, dictation pauses by itself.</li>
     </ol>
 
     <h3>Your drafts and files</h3>
     <ul>
-      <li>Your work is saved after every change. It is saved in your chosen folder as a Word (.docx) file, and also inside the app.</li>
+      <li>Your work is saved after every change, inside the app and as a Word (.docx) file in your chosen folder.</li>
       <li><b>New draft</b> starts a clean page. Your old draft is kept.</li>
-      <li><b>Earlier drafts</b> shows your last 20 drafts. You can open or delete any of them.</li>
-      <li><b>Preview pages</b> shows how your pages will look when saved: the paper, the margins, the page breaks and the page numbers.</li>
-      <li><b>Download Word</b> gives you the draft as a Word file. <b>Print or save PDF</b> prints it or saves it as a PDF. Both show the preview first, so you can check the pages before you save. The preview is close to what Word shows, but Word may break a page a few words differently.</li>
-      <li>On an iPad, saving to a folder is not available. Use <b>Download Word</b> or <b>Earlier drafts</b>.</li>
-      <li>On a phone or iPad, the <b>Start dictation</b> button stays at the bottom right of the screen, so your thumb can reach it. The page comes first and the settings are below it. On any small screen the page shrinks to fit the width, so you never have to scroll sideways.</li>
+      <li><b>Earlier drafts</b> shows your last 20. You can open or delete any of them.</li>
+      <li><b>Preview pages</b> shows the paper, margins, page breaks and page numbers as they will be saved.</li>
+      <li><b>Download Word</b> saves the draft as a Word file. <b>Print or save PDF</b> prints it or saves a PDF. Both show the preview first. The preview is close to Word, but Word may break a page a few words differently.</li>
+      <li>On an iPad, saving to a folder is not available. Use Download Word or Earlier drafts.</li>
+      <li>On a phone or iPad, the Start dictation button stays at the bottom right, within reach of your thumb. The page comes first and the settings are below it. The page shrinks to fit the screen, so you never scroll sideways.</li>
     </ul>
 
     <h3>Other buttons</h3>
     <ul>
-      <li><b>Start dictation</b> or the <b>F2</b> key: starts and stops the microphone.</li>
-      <li><b>Undo</b>: undoes the last spoken change.</li>
-      <li><b>Large text</b>: makes the page and buttons bigger on your screen, so they are easier to read. It does not change your saved Word file, your printout or the preview. These always keep the font size set under Page setup. Press <b>Normal text</b> to go back.</li>
-      <li><b>Read it back</b>: you listen to your draft. Press it again to stop.</li>
-      <li><b>Practise dictating</b> (on the left): a short guided try. Nothing is saved, and your draft comes back when you finish.</li>
+      <li><b>Undo</b> undoes the last spoken change.</li>
+      <li><b>Large text</b> makes the page and buttons bigger on your screen only. Your saved file, printout and preview keep the font size set under Page setup. Press <b>Normal text</b> to go back.</li>
+      <li><b>Read it back</b> reads the draft aloud. Press it again to stop.</li>
+      <li><b>Practise dictating</b> (on the left) is a short guided try. Nothing is saved, and your draft returns when you finish.</li>
       <li>The first time you use a command, a short tip appears.</li>
     </ul>
 
     <h3>Please check</h3>
     <ul>
-      <li>Read every draft before you file it, especially names, dates, amounts and section numbers. The spell check cannot tell if a correctly spelled word is the wrong word, such as "their" and "there".</li>
-      <li>Check the page setup against the rules of your court. The layouts in this app are only a starting point.</li>
+      <li>Read every draft before you file it, especially names, dates, amounts and section numbers. The spell check cannot tell "their" from "there".</li>
+      <li>Check the page setup against your court's rules. The layouts here are only a starting point.</li>
       <li>Your voice is sent over the internet to a service that turns it into text.</li>
-      <li>Your Deepgram key stays only in this browser. Do not save it on a shared computer.</li>
-      <li>Make your corrections in this app. If you change the saved Word file separately, the app replaces your changes the next time it saves.</li>
+      <li>Your Deepgram key stays in this browser. Do not save it on a shared computer.</li>
+      <li>Make corrections in this app. If you edit the saved Word file separately, the app overwrites your changes at the next save.</li>
     </ul>
   </div>
   <div class="foot">
@@ -306,16 +349,16 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
 <dialog id="setupDlg" aria-labelledby="setupTitle">
   <h2 id="setupTitle">Set up for me</h2>
   <div class="body">
-    <p>Three short steps. You do them once, and the app remembers.</p>
+    <p>Three short steps. You only do them once.</p>
     <h3>1. Your voice key <span id="t1" class="tick"></span></h3>
-    <p>Create a free account at <a href="https://deepgram.com" target="_blank" rel="noopener">deepgram.com</a>, make an API key, and paste it here.</p>
-    <input id="sdgkey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste key here" style="width:100%">
+    <p>Make a free account at <a href="https://deepgram.com" target="_blank" rel="noopener">deepgram.com</a>, create an API key and paste it here.</p>
+    <input id="sdgkey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" style="width:100%">
     <button id="ssave" style="margin-top:8px">Save key</button>
     <h3>2. Where drafts are saved <span id="t2" class="tick"></span></h3>
     <p id="sfolder">Choose a folder on this computer.</p>
     <button id="spick">Choose folder</button>
     <h3>3. Try it</h3>
-    <p>Press <b>Practise dictating</b> for a two minute guided try. Nothing you say there is saved.</p>
+    <p>Press <b>Practise dictating</b> for a two minute guided try. Nothing is saved.</p>
   </div>
   <div class="foot">
     <button id="sprac">Practise dictating</button>
@@ -340,14 +383,32 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   </div>
   <div id="pvScroll" tabindex="0" aria-label="Pages as they will be saved"><div id="pvPages"></div></div>
   <div class="foot">
-    <div id="pvNote">The pages are shown at the size they will be saved. Large text is only for your screen and is not used here. Word may break a page a few words differently from this preview.</div>
+    <div id="pvNote">Pages are shown at their saved size. Large text is not used here. Word may break a page a few words differently.</div>
     <button id="pvClose">Back to editing</button>
     <button id="pvPrint">Print or save PDF</button>
     <button id="pvWord" class="primary">Save as Word file</button>
   </div>
 </dialog>
+<dialog id="vcDlg" aria-labelledby="vcTitle">
+  <h2 id="vcTitle">Voice check</h2>
+  <div class="body">
+    <div id="vcIntro">
+      <p>Read the five lines below aloud, in your normal voice and at your normal speed. The app then shows how well it understood you. Nothing is added to your draft.</p>
+      <p id="vcUse" class="note"></p>
+      <p id="vcErr" class="warn" hidden></p>
+    </div>
+    <div id="vcPassage" aria-label="Lines to read"></div>
+    <p id="vcLive" class="note" role="status" aria-live="polite" hidden></p>
+    <div id="vcMeterWrap" hidden><div id="vcMeter" role="img" aria-label="Microphone level"><i></i></div></div>
+    <div id="vcRes" hidden></div>
+  </div>
+  <div class="foot">
+    <button id="vcClose">Close</button>
+    <button id="vcGo" class="primary">Start</button>
+  </div>
+</dialog>
 <div id="practice" hidden>
-  <h3>Practice, nothing is saved</h3>
+  <h3>Practice (nothing is saved)</h3>
   <ol id="pSteps"></ol>
   <button id="pEnd" class="primary">Finish practice</button>
 </div>
@@ -369,12 +430,12 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   // ---------- helpers ----------
   const toast = (m, ms) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms || 1400); };
   const TIPS = {
-    point: 'Tip: say “next point” for each new numbered paragraph.',
-    para: 'Tip: “new paragraph” starts a paragraph without a number.',
-    heading: 'Tip: say the title after “heading”. A new point or paragraph ends it.',
-    undo: 'Tip: “scratch that” removes the last thing you said.',
-    snippet: 'Tip: click on the blanks (____) on the page and type to fill them in.',
-    stop: 'Tip: press F2 or the large button to start again.',
+    point: 'Tip: say "next point" for each new numbered paragraph.',
+    para: 'Tip: say "new paragraph" to start one without a number.',
+    heading: 'Tip: say the title after "heading". A new point or paragraph ends it.',
+    undo: 'Tip: say "scratch that" to remove the last thing you said.',
+    snippet: 'Tip: click a blank (____) on the page and type to fill it in.',
+    stop: 'Tip: press F2 or the big button to start again.',
   };
   function tip(k) {
     if (practice || !TIPS[k]) return false;
@@ -383,7 +444,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     seen[k] = 1; try { localStorage.setItem('avd.tips', JSON.stringify(seen)); } catch (e) {}
     toast(TIPS[k], 5000); return true;
   }
-  const say = (h) => { $('msg').innerHTML = h; };
+  const say = (h) => { $('msg').innerHTML = h; if (vcheck && !vcheck.finishing) $('vcLive').innerHTML = h; };
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   let practice = null;
@@ -590,6 +651,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   };
 
   function handle(finalText, basic) {
+    if (vcheck) return vcText(finalText);
     // The free browser engine adds its own punctuation on some devices; punctuation is spoken instead.
     if (basic) finalText = finalText.replace(/[.,;:?!]+(?=\s|$)/g, '');
     snap();
@@ -639,7 +701,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   const DG_LANG = { 'en-IN': 'en-IN', 'en-GB': 'en-GB', 'hi-IN': 'hi' };
   let dg = null; // {ws, ctx, stream, node, buf, silentSince}
   async function startDeepgram() {
-    const lang = DG_LANG[S.lang];
+    const lang = DG_LANG[curLang()];
     if (!lang) { say('High accuracy is not available for this accent. Using basic recognition.'); return startBrowser(); }
     let auth;
     const own = ownKey();
@@ -665,7 +727,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
 
     const flush = () => { if (dg && dg.buf.trim()) { const t = dg.buf; dg.buf = ''; handle(t); } };
     ws.onopen = async () => {
-      dg.opened = true; say('Listening…');
+      dg.opened = true; say('Listening…'); if (vcheck) { vcheck.engine = 'dg'; $('vcMeterWrap').hidden = false; }
       const code = 'class P extends AudioWorkletProcessor{process(i){const c=i[0][0];if(c)this.port.postMessage(c.slice());return true}}registerProcessor("p",P)';
       try { await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))); }
       catch (e) { stopListening(); say('This browser could not start the audio. Use Chrome or Edge, or switch to Basic recognition.'); return; }
@@ -684,14 +746,16 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
         const n = acc.reduce((a, b) => a + b.length, 0); const out = new Int16Array(n); let o = 0, sum = 0;
         for (const b of acc) for (let i = 0; i < b.length; i++) { out[o++] = Math.max(-1, Math.min(1, b[i])) * 0x7fff; sum += b[i] * b[i]; }
         acc = []; const rms = Math.sqrt(sum / n), g = gate.step(rms);
+        if (vcheck) { vcheck.frames.push(rms); vcheck.dt = n / 16000; }
         if (rms > 0.012) dg.lastSound = Date.now();
         // Send the previous chunk one step late, so the start of a word is never cut off by the gate.
         if (prev && ws.readyState === 1) ws.send((prevOpen || g.voiced ? prev : new Int16Array(prev.length)).buffer);
         prev = out; prevOpen = g.open;
         // level bar and a plain-words note
         smooth = Math.max(Math.sqrt(rms) * 2.2, smooth * 0.7); $('meter').firstElementChild.style.width = Math.min(100, smooth * 100) + '%';
-        if (++chunks > 40 && chunks % 16 === 0 && cfg.gate) { const v = E.levelNote(gate.peak, gate.floor); $('meterNote').textContent = v.text; $('meterNote').style.color = v.ok ? 'var(--mut)' : 'var(--red)'; }
-        if (Date.now() - dg.lastSound > 20000) { stopListening(); say('Paused after 20 seconds of silence. Press Start dictation to continue.'); }
+        if (vcheck) $('vcMeter').firstElementChild.style.width = Math.min(100, smooth * 100) + '%';
+        if (++chunks > 40 && chunks % 16 === 0 && cfg.gate) { const v = E.levelNote(gate.peak, gate.floor); $('meterNote').textContent = v.text; $('meterNote').classList.toggle('warn', !v.ok); }
+        if (Date.now() - dg.lastSound > 20000) { if (vcheck) { vcFinish(); return; } stopListening(); say('Paused after 20 seconds of silence. Press Start dictation to continue.'); }
       };
     };
     ws.onmessage = (m) => {
@@ -700,7 +764,8 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
       if (d.type !== 'Results') return;
       const alt = d.channel && d.channel.alternatives[0];
       let t = (alt && alt.transcript) || '';
-      if (d.is_final && alt && alt.words && cfg.conf) {
+      if (vcheck) { vcPing(); if (d.is_final && alt && alt.words) for (const w of alt.words) if (w.confidence > 0) vcheck.conf.push(w.confidence); }
+      if (d.is_final && alt && alt.words && cfg.conf && !vcheck) {
         const f = E.filterWords(alt.words, cfg.conf);
         if (f.dropped) { t = f.text; toast('Left out ' + f.dropped + ' unclear word' + (f.dropped > 1 ? 's' : ''), 2200); }
       }
@@ -727,12 +792,13 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   function startBrowser() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { say('This browser cannot take dictation. Please use Chrome or Edge.'); return; }
-    rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = S.lang;
+    rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = curLang();
     let pending = '', restarts = [];
     rec.onresult = (e) => {
       let interim = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const r = e.results[i];
+        if (vcheck) { vcPing(); if (r.isFinal && r[0].confidence > 0) vcheck.conf.push(r[0].confidence); }
         if (r.isFinal) { pending = ''; handle(r[0].transcript, true); } else interim += r[0].transcript;
       }
       pending = interim;
@@ -744,17 +810,17 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
       'audio-capture': 'No microphone was found. Check that one is connected and try again.',
       'network': 'Basic dictation needs the internet. Check your connection and try again.',
     };
-    rec.onerror = (e) => { if (FATAL[e.error]) { listening = false; try { rec.stop(); } catch (x) {} $('mic').classList.remove('on'); $('mic').textContent = 'Start dictation'; $('modeNote').hidden = true; say(FATAL[e.error]); } };
+    rec.onerror = (e) => { if (FATAL[e.error]) { listening = false; try { rec.stop(); } catch (x) {} $('mic').classList.remove('on'); $('mic').textContent = 'Start dictation'; $('modeNote').hidden = true; say(FATAL[e.error]); if (vcheck) vcAbort(); } };
     rec.onend = () => {
       if (!listening) return;
       // Keep a half-heard phrase instead of losing it when the browser ends the session.
       if (pending.trim()) { const t = pending; pending = ''; handle(t, true); }
       const now = Date.now(); restarts = restarts.filter((x) => now - x < 4000); restarts.push(now);
-      if (restarts.length > 6) { stopListening(); say('Basic dictation keeps stopping on this device. Press Start dictation to try again, or use a Deepgram key.'); return; }
+      if (restarts.length > 6) { if (vcheck) { vcFinish(); return; } stopListening(); say('Basic dictation keeps stopping on this device. Press Start dictation to try again, or use a Deepgram key.'); return; }
       say('Listening again…');
       setTimeout(() => { if (listening) { try { rec.start(); } catch (e) {} } }, 250);
     };
-    listening = true; rec.start();
+    listening = true; rec.start(); if (vcheck) vcheck.engine = 'br';
     $('mic').classList.add('on'); $('mic').textContent = 'Stop dictation'; say('Listening…');
     $('modeNote').hidden = false;
     if (!page.lastElementChild) page.appendChild(mk('point')); focusEnd(active());
@@ -901,7 +967,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   ];
   function renderPractice() {
     $('pSteps').innerHTML = STEPS.map((s, i) => `<li class="${i < practice.i ? 'done' : i === practice.i ? 'cur' : ''}">${esc(s[0])}</li>`).join('');
-    if (practice.i >= STEPS.length) $('pSteps').insertAdjacentHTML('afterend', '<p id="pWell" style="margin:0 0 10px"><b>Well done. You know the main commands.</b></p>');
+    if (practice.i >= STEPS.length) $('pSteps').insertAdjacentHTML('afterend', '<p id="pWell" style="margin:0 0 10px">Well done. You know the main commands.</p>');
   }
   function practiceCheck(items) {
     if (practice.i < STEPS.length && STEPS[practice.i][1](items)) { practice.i++; renderPractice(); }
@@ -978,7 +1044,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   };
   try { setBig(localStorage.getItem('avd.big') === '1'); } catch (e) {}
   // F2 starts or stops dictation
-  document.addEventListener('keydown', (e) => { if (e.key === 'F2') { e.preventDefault(); $('mic').click(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'F2' && !$('vcDlg').open) { e.preventDefault(); $('mic').click(); } });
   // my words
   try { $('words').value = localStorage.getItem('avd.words') || ''; } catch (e) {}
   myWords = E.parseWords($('words').value); E.Spell.addWords(myWordsFlat());
@@ -1017,6 +1083,119 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     $('dgkey').value = ''; input.value = ''; S.eng = 'dg'; refreshEngines(); save(); toast('Key saved'); setupInfo();
   }
   $('keysave').onclick = () => saveKey($('dgkey'));
+  // ---------- voice check ----------
+  let vcheck = null, vcLast = null, vcRuns = {}, vcDone = {}, vcCtx = null;
+  const LANGS = { 'en-IN': 'Indian English', 'en-GB': 'British English' };
+  const otherLang = (l) => (l === 'en-GB' ? 'en-IN' : 'en-GB');
+  const curLang = () => (vcheck && vcheck.lang) || S.lang;
+  const LVL = { good: 'Good', fair: 'Fair', poor: 'Needs care' };
+  function vcState(st) {
+    $('vcIntro').hidden = st !== 'intro'; $('vcPassage').hidden = st === 'res';
+    $('vcLive').hidden = st !== 'live'; $('vcMeterWrap').hidden = true; $('vcRes').hidden = st !== 'res';
+    $('vcGo').textContent = { intro: 'Start', live: 'Done', res: 'Check again' }[st]; $('vcGo').disabled = false;
+  }
+  function vcOpen() {
+    if (practice) return toast('Finish the practice first');
+    if (listening) stopListening();
+    vcheck = null; vcRuns = {}; vcDone = {}; vcCtx = null; vcLast = S.lang;
+    $('vcPassage').innerHTML = E.VOICE_TEXT.map((l, i) => '<p><span class="n">' + (i + 1) + '</span>' + esc(l) + '</p>').join('');
+    $('vcUse').textContent = 'It uses ' + ($('eng').value === 'dg' ? 'High accuracy' : 'Basic (free)') + ' and ' + LANGS[S.lang] + ', as set under Voice.';
+    $('vcErr').hidden = true; vcState('intro'); $('vcDlg').showModal();
+  }
+  function vcClear() { if (vcheck) { clearTimeout(vcheck.cap); clearTimeout(vcheck.timer); } }
+  async function vcStart(lang) {
+    if (listening) stopListening();
+    vcLast = lang; vcDone = {};
+    vcheck = { lang, text: [], conf: [], frames: [], dt: 0.128, engine: null, tFirst: 0, tLast: 0, finishing: false, timer: null };
+    vcheck.cap = setTimeout(vcFinish, 90000);
+    $('vcErr').hidden = true; $('vcLive').textContent = 'Starting the microphone…'; vcState('live');
+    await startListening();
+    if (vcheck && !listening) vcAbort();
+  }
+  function vcAbort() {
+    const msg = $('vcLive').innerHTML; vcClear(); vcheck = null;
+    $('vcErr').innerHTML = msg; $('vcErr').hidden = false; vcState('intro');
+  }
+  // Called on every sign of speech. Once most of the passage is in and it goes quiet, the check ends by itself.
+  function vcPing() {
+    const v = vcheck; if (!v || v.finishing) return;
+    const now = Date.now(); if (!v.tFirst) v.tFirst = now; v.tLast = now;
+    clearTimeout(v.timer);
+    if (E.voiceWords(v.text.join(' ')).length >= 50) v.timer = setTimeout(vcFinish, 2500);
+  }
+  function vcText(t) { const v = vcheck; if (!v) return; v.text.push(t); vcPing(); }
+  async function vcFinish() {
+    const v = vcheck; if (!v || v.finishing) return;
+    v.finishing = true; clearTimeout(v.cap); clearTimeout(v.timer);
+    $('vcGo').disabled = true; $('vcLive').textContent = 'Checking…';
+    stopListening();
+    await new Promise((r) => setTimeout(r, v.engine === 'dg' ? 700 : 1000)); // the last phrase can arrive just after stopping
+    if (vcheck !== v) return;
+    vcheck = null; vcResult(v);
+  }
+  function vcResult(v) {
+    const heard = E.voiceWords(v.text.join(' ')), al = E.alignWords(E.voiceWords(E.VOICE_TEXT.join(' ')), heard);
+    if (heard.length < 8) {
+      vcCtx = null;
+      $('vcRes').innerHTML = '<p class="vcsum poor"><b>Not enough speech was heard.</b></p><p>Check that the right microphone is allowed and switched on. Then read all five lines in your normal voice.</p>';
+      return vcState('res');
+    }
+    const audio = v.frames.length ? E.analyseVoice(v.frames, v.dt) : null;
+    let wpm = null;
+    if (audio && audio.speakSec >= 3) wpm = heard.length / (audio.speakSec / 60);
+    else if (v.tLast - v.tFirst >= 3000) wpm = heard.length / ((v.tLast - v.tFirst) / 60000);
+    const conf = v.conf.length ? v.conf.reduce((a, b) => a + b, 0) / v.conf.length : null;
+    vcRuns[v.lang] = { accuracy: al.accuracy };
+    const mine = new Set(myWords.map((w) => w[0].toLowerCase()));
+    const cands = [], seen = new Set();
+    if (E.Spell.ready()) for (const s of al.subs) {
+      if (s.heard.length < 3 || E.Spell.known(s.heard) || mine.has(s.heard) || seen.has(s.heard)) continue;
+      seen.add(s.heard); cands.push({ from: s.heard, to: s.want });
+    }
+    const noise = E.suggestNoise(audio, S.noiseLevel || 0);
+    vcCtx = { v, j: E.judgeVoice({ accent: LANGS[v.lang], accuracy: al.accuracy, wpm, audio, conf }), cands, noise, audio,
+      noiseText: noise === 40 ? 'A high Noise reduction can cut a soft voice. Try 40%.' : 'Background noise was picked up. Try Noise reduction at ' + noise + '%.',
+      wrong: al.subs.map((s) => ({ want: s.want, heard: s.heard })).concat(al.missed.map((w) => ({ want: w, heard: null }))) };
+    vcRender(); vcState('res');
+  }
+  const vcRow = (x) => '<div class="vcr"><div class="vcl">' + esc(x.label) + '</div><div class="vcv">' + esc(x.value) + '<small>' + esc(x.note) + '</small></div><div class="vcb ' + (x.level || '') + '">' + (x.level ? LVL[x.level] : '') + '</div></div>';
+  function vcRender() {
+    const c = vcCtx, lang = c.v.lang, other = otherLang(lang), cur = vcRuns[lang], oth = vcRuns[other];
+    let h = '<p class="vcsum ' + c.j.overall + '"><b>' + esc(c.j.summary) + '</b></p>' + c.j.items.map(vcRow).join('');
+    const acts = [], pc = (x) => Math.round(x.accuracy * 100) + '%';
+    if (!oth && cur.accuracy < 0.9) acts.push({ act: 'other', arg: other, btn: 'Test ' + LANGS[other], text: 'Some words were missed. To see if ' + LANGS[other] + ' suits you better, read the lines again with it.' });
+    if (oth) {
+      const best = oth.accuracy > cur.accuracy + 0.03 ? other : cur.accuracy > oth.accuracy + 0.03 ? lang : null;
+      if (!best) acts.push({ text: 'Both accents understood you about the same (' + pc(cur) + ' and ' + pc(oth) + ').' });
+      else {
+        const b = best === lang ? cur : oth, w = best === lang ? oth : cur;
+        acts.push({ act: 'lang', arg: best, btn: 'Use ' + LANGS[best], done: vcDone.lang, text: LANGS[best] + ' understood you better (' + pc(b) + ' against ' + pc(w) + ').' });
+      }
+    }
+    if (c.noise != null) acts.push({ act: 'noise', arg: String(c.noise), btn: 'Set to ' + c.noise + '%', done: vcDone.noise, text: c.noiseText });
+    if (c.cands.length) acts.push({ act: 'words', btn: 'Add to My words', done: vcDone.words, text: 'Fix these when they come out wrong: ' + c.cands.map((x) => '"' + x.from + '" as "' + x.to + '"').join(', ') + '.' });
+    if (acts.length) h += '<h3>Suggestions</h3>' + acts.map((a) => '<div class="row"><div>' + esc(a.text) + '</div>' + (a.done ? '<span class="tick">✓ done</span>' : a.btn ? '<button data-act="' + a.act + '" data-arg="' + esc(a.arg || '') + '">' + esc(a.btn) + '</button>' : '') + '</div>').join('');
+    let wrongH = '';
+    if (c.wrong.length) {
+      wrongH += '<h3>Words it got wrong</h3><ul>' + c.wrong.slice(0, 12).map((w) => '<li>' + esc(w.want) + (w.heard ? ': heard as "' + esc(w.heard) + '"' : ': not heard') + '</li>').join('') + '</ul>';
+      if (c.wrong.length > 12) wrongH += '<p class="note">and ' + (c.wrong.length - 12) + ' more.</p>';
+    }
+    $('vcRes').innerHTML = h + wrongH;
+  }
+  $('vcRes').onclick = (e) => {
+    const b = e.target.closest('button[data-act]'); if (!b || !vcCtx) return;
+    const a = b.dataset.act, arg = b.dataset.arg;
+    if (a === 'other') return vcStart(arg);
+    if (a === 'lang') { $('lang').value = arg; $('lang').dispatchEvent(new Event('change')); }
+    else if (a === 'noise') { $('strength').value = arg; $('strength').dispatchEvent(new Event('input')); }
+    else if (a === 'words') { const cur = $('words').value.trim(); $('words').value = (cur ? cur + '\n' : '') + vcCtx.cands.map((x) => x.from + ' = ' + x.to).join('\n'); $('words').dispatchEvent(new Event('input')); }
+    vcDone[a] = true; vcRender();
+  };
+  $('vcheck').onclick = vcOpen;
+  $('vcGo').onclick = () => { if (vcheck) vcFinish(); else vcStart(vcLast || S.lang); };
+  $('vcClose').onclick = () => $('vcDlg').close();
+  $('vcDlg').addEventListener('close', () => { if (vcheck) { vcClear(); vcheck = null; stopListening(); } });
+
   // ---------- set up for me ----------
   function setupInfo() {
     const k = !!ownKey() || serverKey, f = !canFolder() || (!!dir && allowed);
