@@ -106,6 +106,7 @@ dialog .foot{border-top:1px solid var(--line);padding:12px 24px;display:flex;fle
 #pvNote{flex:1 1 340px;align-self:center;font-size:var(--t-sm);color:var(--mut)}
 
 .wide{display:block;width:100%;margin-top:12px}
+.row input{flex:1;min-width:0}
 #vcPassage{margin:14px 0 6px;padding:10px 18px;background:#fff;color:#000;border:1px solid var(--line);border-radius:var(--r);font:var(--t-lg)/1.7 Georgia,"Times New Roman",serif}
 #vcPassage p{margin:6px 0}#vcPassage .n{display:inline-block;width:22px;color:#6b7180;font:var(--t-sm) "Segoe UI",system-ui,sans-serif}
 #vcLive{margin:10px 0 0;min-height:1.5em}
@@ -163,6 +164,11 @@ dialog .foot{border-top:1px solid var(--line);padding:12px 24px;display:flex;fle
     <details class="sec" open>
       <summary>Voice</summary>
       <div class="secbody">
+        <div id="profWrap" hidden>
+          <label>Voice profile <select id="prof"></select></label>
+          <p id="profNote" class="note"></p>
+          <button id="profDel" class="wide" hidden>Delete this profile</button>
+        </div>
         <label>Accent <select id="lang"><option value="en-IN">Indian English</option><option value="en-GB">British English</option></select></label>
         <label>Recognition <select id="eng"><option value="dg">High accuracy</option><option value="br">Basic (free)</option></select></label>
         <label>Microphone level
@@ -245,6 +251,7 @@ dialog .foot{border-top:1px solid var(--line);padding:12px 24px;display:flex;fle
 
     <h3>Voice check</h3>
     <p>Press <b>Check my voice</b> under Voice on the left and read the five lines aloud. The app shows how well it understood your accent, how fast you speak, how loud you are, how noisy the room is, how many long pauses you made and how sure it was of your words. It lists the words it got wrong and suggests changes, such as a Noise reduction setting or the other accent. Nothing goes into your draft. Volume, noise and pauses are measured in High accuracy mode only.</p>
+    <p>The app then sets <b>Noise reduction</b> for you if the room needs it, and switches the accent if you tested both and one understood you clearly better. It tells you what it changed, and <b>Undo</b> puts your old settings back. You can also give the result a name, such as Office, under <b>Save as profile</b>. Profiles appear under Voice on the left. Choose one to bring back its accent, Noise reduction and recognition setting, for example when you move between your office and your home. They are kept in this browser.</p>
 
     <h3>What to say: writing</h3>
     <table>
@@ -393,7 +400,7 @@ dialog .foot{border-top:1px solid var(--line);padding:12px 24px;display:flex;fle
   <h2 id="vcTitle">Voice check</h2>
   <div class="body">
     <div id="vcIntro">
-      <p>Read the five lines below aloud, in your normal voice and at your normal speed. The app then shows how well it understood you. Nothing is added to your draft.</p>
+      <p>Read the five lines below aloud, in your normal voice and at your normal speed. The app then shows how well it understood you and adjusts your settings if they need it. Nothing is added to your draft.</p>
       <p id="vcUse" class="note"></p>
       <p id="vcErr" class="warn" hidden></p>
     </div>
@@ -1153,44 +1160,110 @@ dialog .foot{border-top:1px solid var(--line);padding:12px 24px;display:flex;fle
       seen.add(s.heard); cands.push({ from: s.heard, to: s.want });
     }
     const noise = E.suggestNoise(audio, S.noiseLevel || 0);
-    vcCtx = { v, j: E.judgeVoice({ accent: LANGS[v.lang], accuracy: al.accuracy, wpm, audio, conf }), cands, noise, audio,
-      noiseText: noise === 40 ? 'A high Noise reduction can cut a soft voice. Try 40%.' : 'Background noise was picked up. Try Noise reduction at ' + noise + '%.',
+    vcCtx = { v, j: E.judgeVoice({ accent: LANGS[v.lang], accuracy: al.accuracy, wpm, audio, conf }), cands, noise, audio, pct: Math.round(al.accuracy * 100), wpm,
+      noiseWhy: noise === 40 ? 'A high setting can cut a soft voice.' : 'Background noise was picked up.',
       wrong: al.subs.map((s) => ({ want: s.want, heard: s.heard })).concat(al.missed.map((w) => ({ want: w, heard: null }))) };
-    vcRender(); vcState('res');
+    vcAuto(vcCtx); vcRender(); vcState('res');
   }
   const vcRow = (x) => '<div class="vcr"><div class="vcl">' + esc(x.label) + '</div><div class="vcv">' + esc(x.value) + '<small>' + esc(x.note) + '</small></div><div class="vcb ' + (x.level || '') + '">' + (x.level ? LVL[x.level] : '') + '</div></div>';
+  const setNoise = (n) => { $('strength').value = n; $('strength').dispatchEvent(new Event('input')); };
+  const setLang = (l) => { $('lang').value = l; $('lang').dispatchEvent(new Event('change')); };
+  const noiseName = (n) => (n ? n + '%' : 'Off');
+  // The accent that clearly understood the person better, once both have been tested.
+  function vcBest(lang) {
+    const cur = vcRuns[lang], oth = vcRuns[otherLang(lang)]; if (!oth) return null;
+    return oth.accuracy > cur.accuracy + 0.03 ? otherLang(lang) : cur.accuracy > oth.accuracy + 0.03 ? lang : null;
+  }
+  // Changes the settings that clearly need changing, and keeps what was there so Undo can put it back.
+  function vcAuto(c) {
+    c.applied = [];
+    if (c.noise != null) { const was = S.noiseLevel || 0; setNoise(c.noise); c.applied.push({ k: 'noise', was, text: 'Noise reduction set to ' + noiseName(c.noise) + ' (was ' + noiseName(was) + '). ' + c.noiseWhy }); }
+    const best = vcBest(c.v.lang);
+    if (best && best !== S.lang) { const was = S.lang; setLang(best); c.applied.push({ k: 'lang', was, text: 'Accent set to ' + LANGS[best] + ' (was ' + LANGS[was] + ').' }); }
+  }
+  function vcUndo() {
+    const c = vcCtx; if (!c || c.undone) return;
+    c.applied.slice().reverse().forEach((a) => (a.k === 'noise' ? setNoise(a.was) : setLang(a.was)));
+    c.undone = true; vcRender();
+  }
   function vcRender() {
     const c = vcCtx, lang = c.v.lang, other = otherLang(lang), cur = vcRuns[lang], oth = vcRuns[other];
+    const keep = $('vcName') ? $('vcName').value : '';
     let h = '<p class="vcsum ' + c.j.overall + '"><b>' + esc(c.j.summary) + '</b></p>' + c.j.items.map(vcRow).join('');
+    if (c.applied.length) h += '<h3>Settings changed for you</h3><div class="row"><div>' + (c.undone ? 'Your earlier settings are back.' : c.applied.map((a) => esc(a.text)).join('<br>')) + '</div>' + (c.undone ? '' : '<button data-act="undo">Undo</button>') + '</div>' + (c.undone ? '' : '<p class="note">This result was measured before the change. Press Check again to see the difference.</p>');
     const acts = [], pc = (x) => Math.round(x.accuracy * 100) + '%';
     if (!oth && cur.accuracy < 0.9) acts.push({ act: 'other', arg: other, btn: 'Test ' + LANGS[other], text: 'Some words were missed. To see if ' + LANGS[other] + ' suits you better, read the lines again with it.' });
     if (oth) {
-      const best = oth.accuracy > cur.accuracy + 0.03 ? other : cur.accuracy > oth.accuracy + 0.03 ? lang : null;
-      if (!best) acts.push({ text: 'Both accents understood you about the same (' + pc(cur) + ' and ' + pc(oth) + ').' });
-      else {
-        const b = best === lang ? cur : oth, w = best === lang ? oth : cur;
-        acts.push({ act: 'lang', arg: best, btn: 'Use ' + LANGS[best], done: vcDone.lang, text: LANGS[best] + ' understood you better (' + pc(b) + ' against ' + pc(w) + ').' });
-      }
+      const best = vcBest(lang);
+      acts.push({ text: best ? LANGS[best] + ' understood you better (' + pc(vcRuns[best]) + ' against ' + pc(vcRuns[best === lang ? other : lang]) + ').' : 'Both accents understood you about the same (' + pc(cur) + ' and ' + pc(oth) + ').' });
     }
-    if (c.noise != null) acts.push({ act: 'noise', arg: String(c.noise), btn: 'Set to ' + c.noise + '%', done: vcDone.noise, text: c.noiseText });
     if (c.cands.length) acts.push({ act: 'words', btn: 'Add to My words', done: vcDone.words, text: 'Fix these when they come out wrong: ' + c.cands.map((x) => '"' + x.from + '" as "' + x.to + '"').join(', ') + '.' });
     if (acts.length) h += '<h3>Suggestions</h3>' + acts.map((a) => '<div class="row"><div>' + esc(a.text) + '</div>' + (a.done ? '<span class="tick">✓ done</span>' : a.btn ? '<button data-act="' + a.act + '" data-arg="' + esc(a.arg || '') + '">' + esc(a.btn) + '</button>' : '') + '</div>').join('');
-    let wrongH = '';
+    h += '<h3>Save as profile</h3>' + (vcDone.save
+      ? '<div class="row"><div>Saved as "' + esc(vcDone.save) + '". Choose it under Voice on the left to bring these settings back.</div><span class="tick">✓ done</span></div>'
+      : '<p class="note">Keeps your accent, Noise reduction and recognition setting under one name.</p><div class="row"><input id="vcName" maxlength="30" placeholder="Profile name, for example Office" aria-label="Profile name"><button data-act="save">Save profile</button></div>');
     if (c.wrong.length) {
-      wrongH += '<h3>Words it got wrong</h3><ul>' + c.wrong.slice(0, 12).map((w) => '<li>' + esc(w.want) + (w.heard ? ': heard as "' + esc(w.heard) + '"' : ': not heard') + '</li>').join('') + '</ul>';
-      if (c.wrong.length > 12) wrongH += '<p class="note">and ' + (c.wrong.length - 12) + ' more.</p>';
+      h += '<h3>Words it got wrong</h3><ul>' + c.wrong.slice(0, 12).map((w) => '<li>' + esc(w.want) + (w.heard ? ': heard as "' + esc(w.heard) + '"' : ': not heard') + '</li>').join('') + '</ul>';
+      if (c.wrong.length > 12) h += '<p class="note">and ' + (c.wrong.length - 12) + ' more.</p>';
     }
-    $('vcRes').innerHTML = h + wrongH;
+    $('vcRes').innerHTML = h;
+    if ($('vcName')) $('vcName').value = keep;
   }
   $('vcRes').onclick = (e) => {
     const b = e.target.closest('button[data-act]'); if (!b || !vcCtx) return;
     const a = b.dataset.act, arg = b.dataset.arg;
     if (a === 'other') return vcStart(arg);
-    if (a === 'lang') { $('lang').value = arg; $('lang').dispatchEvent(new Event('change')); }
-    else if (a === 'noise') { $('strength').value = arg; $('strength').dispatchEvent(new Event('input')); }
-    else if (a === 'words') { const cur = $('words').value.trim(); $('words').value = (cur ? cur + '\n' : '') + vcCtx.cands.map((x) => x.from + ' = ' + x.to).join('\n'); $('words').dispatchEvent(new Event('input')); }
+    if (a === 'undo') return vcUndo();
+    if (a === 'save') return vcSave();
+    if (a === 'words') { const cur = $('words').value.trim(); $('words').value = (cur ? cur + '\n' : '') + vcCtx.cands.map((x) => x.from + ' = ' + x.to).join('\n'); $('words').dispatchEvent(new Event('input')); }
     vcDone[a] = true; vcRender();
   };
+  $('vcRes').onkeydown = (e) => { if (e.key === 'Enter' && e.target.id === 'vcName') { e.preventDefault(); vcSave(); } };
+
+  // ---------- voice profiles: a name for a set of voice settings ----------
+  const PK = 'avd.profiles', PAK = 'avd.profile';
+  const getProfiles = () => { try { return JSON.parse(localStorage.getItem(PK) || '[]'); } catch (e) { return []; } };
+  const putProfiles = (a) => { try { localStorage.setItem(PK, JSON.stringify(a)); } catch (e) {} };
+  const activeProfile = () => { try { return localStorage.getItem(PAK) || ''; } catch (e) { return ''; } };
+  let applyingProfile = false;
+  function renderProfiles() {
+    const a = getProfiles(), act = activeProfile(), sel = $('prof');
+    $('profWrap').hidden = !a.length;
+    sel.innerHTML = '<option value="">Current settings</option>' + a.map((p) => '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>').join('');
+    sel.value = a.some((p) => p.id === act) ? act : '';
+    const p = a.find((x) => x.id === sel.value);
+    $('profNote').textContent = p ? p.note || '' : ''; $('profDel').hidden = !p;
+  }
+  function useProfile(id) {
+    const p = getProfiles().find((x) => x.id === id);
+    if (!p) { try { localStorage.removeItem(PAK); } catch (e) {} return renderProfiles(); }
+    applyingProfile = true;
+    try {
+      setLang(p.lang); setNoise(p.noise);
+      if (p.eng && [...$('eng').options].some((o) => o.value === p.eng && !o.disabled)) { $('eng').value = p.eng; $('eng').dispatchEvent(new Event('change')); }
+    } finally { applyingProfile = false; }
+    try { localStorage.setItem(PAK, id); } catch (e) {}
+    renderProfiles(); toast('Profile: ' + p.name);
+  }
+  function vcSave() {
+    const c = vcCtx, name = $('vcName') ? $('vcName').value.trim() : ''; if (!c) return;
+    if (!name) { $('vcName').focus(); return toast('Type a name first'); }
+    const a = getProfiles(); let p = a.find((x) => x.name.toLowerCase() === name.toLowerCase());
+    if (!p) { p = { id: 'p' + Date.now() }; a.push(p); }
+    Object.assign(p, { name, lang: S.lang, noise: S.noiseLevel == null ? 40 : S.noiseLevel, eng: $('eng').value, ts: Date.now(),
+      note: 'Checked ' + new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ': ' + c.pct + '% understood' + (c.wpm ? ', ' + Math.round(c.wpm) + ' words a minute' : '') + '.' });
+    putProfiles(a.slice(-10));
+    try { localStorage.setItem(PAK, p.id); } catch (e) {}
+    renderProfiles(); vcDone.save = name; vcRender();
+  }
+  const clearProfile = () => { if (!applyingProfile && activeProfile()) { try { localStorage.removeItem(PAK); } catch (e) {} renderProfiles(); } };
+  $('lang').addEventListener('change', clearProfile); $('eng').addEventListener('change', clearProfile); $('strength').addEventListener('input', clearProfile);
+  $('prof').onchange = () => useProfile($('prof').value);
+  $('profDel').onclick = () => {
+    const p = getProfiles().find((x) => x.id === $('prof').value); if (!p) return;
+    if (confirm('Delete the profile "' + p.name + '"?\n\nYour current settings stay as they are.')) { putProfiles(getProfiles().filter((x) => x.id !== p.id)); try { localStorage.removeItem(PAK); } catch (e) {} renderProfiles(); }
+  };
+  renderProfiles();
   $('vcheck').onclick = vcOpen;
   $('vcGo').onclick = () => { if (vcheck) vcFinish(); else vcStart(vcLast || S.lang); };
   $('vcClose').onclick = () => $('vcDlg').close();
