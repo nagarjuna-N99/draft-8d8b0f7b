@@ -52,7 +52,7 @@ label{display:block;color:var(--mut);font-size:12px;margin-top:10px}
 label select,label input{display:block;width:100%;margin-top:3px;color:var(--ink);font-size:14px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 #wrap{overflow:auto;padding-bottom:12px}
-#page{background:#fff;color:#000;width:21cm;min-height:29.7cm;margin:0 auto;box-shadow:0 1px 3px #0002,0 10px 30px #0002;outline:none;
+#page{background:#fff;color:#000;width:var(--pw,21cm);min-height:var(--ph,29.7cm);margin:0 auto;box-shadow:0 1px 3px #0002,0 10px 30px #0002;outline:none;
   padding:var(--mt) var(--mr) var(--mb) var(--ml);font-family:var(--font);font-size:var(--fs);line-height:var(--ls)}
 #page p{margin:0 0 .6em;text-align:justify;text-indent:1.27cm;white-space:pre-wrap}
 #page p.heading{text-align:center;font-weight:700;text-decoration:underline;text-indent:0}
@@ -118,7 +118,8 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
         <option value="notice">Legal notice</option>
         <option value="plain">Plain document</option>
       </select></label>
-    <h2>Page setup (A4)</h2>
+    <h2>Page setup</h2>
+    <label>Paper <select id="paper"><option value="a4">A4</option><option value="legal">Legal</option></select></label>
     <label>Font <select id="font"><option>Times New Roman</option><option>Arial</option><option>Cambria</option><option>Calibri</option></select></label>
     <div class="pair">
       <label>Font size <input id="size" type="number" min="9" max="20" step="1"></label>
@@ -144,69 +145,115 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
 <dialog id="help" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Read Me</h2>
   <div class="body">
-    <h3>Before you begin</h3>
+    <p>This app types your draft while you speak. It fixes spelling, writes legal words in the right form and sets up the page for you. Read this once. You can open it again with the <b>Read Me</b> button at the top.</p>
+
+    <h3>Getting started</h3>
     <ol>
-      <li>Use Chrome or Edge on a laptop.</li>
-      <li>Press <b>Start drafting</b> below and choose a folder. Your drafts are saved there as Word files while you work.</li>
-      <li>For accurate typing, create your own account at <a href="https://deepgram.com" target="_blank" rel="noopener">deepgram.com</a> and make an API key.</li>
-      <li>Paste the key under <b>Voice</b> on the left and press <b>Save key</b>. You need to do this only once. Without a key, basic recognition is used.</li>
-      <li>Press <b>Start dictation</b>, allow the microphone and speak as you would to a typist. Pause briefly before a command.</li>
-      <li>To open the app from an icon next time, press <b>Add to desktop</b> at the top.</li>
+      <li>Use <b>Chrome</b> or <b>Edge</b> on a laptop. These work best.</li>
+      <li>Press <b>Set up for me</b> (below, or on the left). It takes you through three small steps: your voice key, your save folder, and a short practice.</li>
+      <li><b>Voice key:</b> make a free account at <a href="https://deepgram.com" target="_blank" rel="noopener">deepgram.com</a>, create an API key, paste it under <b>Voice</b> on the left and press <b>Save key</b>. You do this only once. With a key, typing is much more accurate.</li>
+      <li><b>Save folder:</b> press <b>Start drafting</b> below and choose a folder. Your work is saved there as a Word file while you speak.</li>
+      <li>Press <b>Start dictation</b> (or the <b>F2</b> key). Allow the microphone. Speak as you would to a typist, and stop for a moment before a command.</li>
+      <li>To open the app from an icon next time, press <b>Add to desktop</b> on the left.</li>
     </ol>
-    <h3>Helpful extras</h3>
+
+    <h3>Two kinds of voice typing</h3>
     <ul>
-      <li>Press <b>F2</b> to start or stop dictation, or use the large button at the top.</li>
-      <li><b>Large text</b> makes the page and buttons bigger. <b>Read it back</b> lets you listen to the draft.</li>
-      <li><b>Earlier drafts</b> lists your last 20 drafts. Starting a new draft never loses the old one.</li>
-      <li><b>My words</b> (on the left) keeps your client names and terms spelled your way.</li>
-      <li><b>Set up for me</b> and <b>Practise dictating</b> are under Help and setup on the left.</li>
+      <li><b>High accuracy</b> uses your Deepgram key. This is the one to use for real work.</li>
+      <li><b>Basic (free)</b> needs no key, but it makes more mistakes and understands commands less well. When it is on, a red note at the top reminds you to check every line.</li>
+      <li>If dictation does not start, the app tells you why. On an iPad, switch on <b>Dictation</b> and <b>Siri</b> in Settings, then try again.</li>
     </ul>
+
+    <h3>What to say: writing</h3>
+    <table>
+      <tr><td>Heading</td><td>Starts a centred title in capital letters. Say it, pause, then say the title.</td></tr>
+      <tr><td>First point, Next point</td><td>Starts a numbered paragraph. Say "first point" after a pause.</td></tr>
+      <tr><td>New paragraph</td><td>Starts a paragraph without a number.</td></tr>
+      <tr><td>New line</td><td>Goes to the next line.</td></tr>
+      <tr><td>Full stop, Comma, Colon, Semicolon, Question mark</td><td>Adds that mark. Say these aloud, because the app does not add punctuation by itself.</td></tr>
+      <tr><td>Open bracket, Close bracket, Open quote, Close quote</td><td>Adds the bracket or quotation mark.</td></tr>
+    </table>
+
+    <h3>What to say: fixing and stopping</h3>
+    <table>
+      <tr><td>Scratch that, or Undo</td><td>Removes the last thing you said.</td></tr>
+      <tr><td>Backspace</td><td>Deletes one letter.</td></tr>
+      <tr><td>Delete last word, Delete last sentence</td><td>Deletes it.</td></tr>
+      <tr><td>Read it back</td><td>Reads your draft aloud.</td></tr>
+      <tr><td>Stop listening</td><td>Switches the microphone off.</td></tr>
+    </table>
+
+    <h3>What to say: ready-made parts</h3>
+    <p>Say "insert" and then the name. The blanks (____) are for you to click and fill in.</p>
+    <table>
+      <tr><td>Insert cause title</td><td>The court heading, with the Between and And lines.</td></tr>
+      <tr><td>Insert affidavit opening</td><td>The first lines of an affidavit.</td></tr>
+      <tr><td>Insert prayer</td><td>The prayer heading and its opening words.</td></tr>
+      <tr><td>Insert verification</td><td>The verification clause.</td></tr>
+      <tr><td>Insert respectfully submitted</td><td>The line "Respectfully submitted."</td></tr>
+      <tr><td>Insert place and date</td><td>Place and Date lines.</td></tr>
+      <tr><td>Insert date line</td><td>"Dated this ___ day of ___."</td></tr>
+      <tr><td>Insert enclosures</td><td>An Enclosures line.</td></tr>
+      <tr><td>Insert advocate signature</td><td>The advocate's signature lines.</td></tr>
+    </table>
+
+    <h3>What to say: page setup</h3>
+    <table>
+      <tr><td>Set up as affidavit, petition, pleading, legal notice, or plain document</td><td>Sets the font, size, spacing and margins for that kind of document. After this, the app stops choosing for you.</td></tr>
+      <tr><td>Double space, Single space, One and a half space</td><td>Changes the gap between lines.</td></tr>
+      <tr><td>Legal size paper, A4 paper</td><td>Changes the paper size.</td></tr>
+      <tr><td>Font size 12, Font Arial</td><td>Changes the size or the font. You can use Times New Roman, Arial, Calibri or Cambria.</td></tr>
+    </table>
+    <p>You can also change all of these by hand under <b>Page setup</b> on the left. If you do not choose anything, the app looks at the title you say (affidavit, petition, notice) and picks a layout.</p>
+
+    <h3>Mistakes are fixed for you</h3>
+    <ul>
+      <li>Common spelling mistakes are corrected as you speak.</li>
+      <li>After each phrase, the app also fixes mistakes it is sure about, and shows a small note, for example "Corrected: recieve → receive".</li>
+      <li>Press <b>Check spelling</b> at the top to check the whole draft. It shows what was changed (with an <b>Undo</b>) and lists doubtful words. For each doubtful word you can pick a suggestion, press <b>Keep</b>, or press <b>Add to My words</b>. Names and words that start with a capital letter are left alone.</li>
+      <li>Legal words are written the proper way, for example Hon'ble, Vs., Section 138, N.I. Act and W.P. No.</li>
+      <li>Money is written the Indian way after "rupees" or "Rs.", for example Rs. 15,00,000.</li>
+      <li>Sentences and the names of the parties begin with capital letters.</li>
+      <li><b>My words</b> (on the left): type the names and terms you use often, one on each line, so they are always spelled your way. If the app keeps hearing a word wrongly, write it as <b>what it hears = what you want</b>.</li>
+    </ul>
+
     <h3>To keep other sounds out of your draft</h3>
     <ol>
-      <li>Use a headset or keep the microphone close to you. This makes the biggest difference.</li>
-      <li>Use the <b>Noise reduction</b> slider at the top. Around 40% suits most rooms. Slide higher in a noisy room, or lower or to Off if your voice is being cut. It changes at once while you speak. The bar under Voice shows your microphone level, with a tip if you are too quiet or the room is too noisy. These work in High accuracy mode only.</li>
-      <li>When someone else speaks, say <b>stop listening</b> or press <b>Stop dictation</b>.</li>
-      <li>If a stray phrase gets typed, say <b>scratch that</b> to remove it.</li>
+      <li>Use a headset, or keep the microphone close to you. This makes the biggest difference.</li>
+      <li>Use the <b>Noise reduction</b> slider at the top. Around 40% suits most rooms. Move it higher in a noisy room. Move it lower, or to Off, if your voice gets cut. It changes at once while you speak.</li>
+      <li>Under <b>Voice</b>, the level bar shows how loud you are. It also tells you if you are too quiet or the room is too noisy.</li>
+      <li>The app leaves out words it is not sure it heard, and says how many.</li>
+      <li>When someone else is speaking, say <b>stop listening</b> or press <b>Stop dictation</b>.</li>
+      <li>If a stray phrase gets typed, say <b>scratch that</b>.</li>
+      <li>Noise reduction and the level bar work in High accuracy mode only. If you are silent for 20 seconds, dictation pauses by itself.</li>
     </ol>
-    <h3>What to say</h3>
-    <table>
-      <tr><td>Heading, or Centre heading</td><td>A centred title in capitals. Say "heading" only after a pause.</td></tr>
-      <tr><td>First point, or Next point</td><td>A numbered paragraph. Say "first point" only after a pause.</td></tr>
-      <tr><td>New paragraph</td><td>A paragraph without a number</td></tr>
-      <tr><td>New line</td><td>Moves to the next line</td></tr>
-      <tr><td>Full stop, Comma, Colon, Semicolon, Question mark</td><td>Adds the mark</td></tr>
-      <tr><td>Open bracket, Close bracket, Open quote, Close quote</td><td>Adds the bracket or quote</td></tr>
-      <tr><td>Backspace</td><td>Deletes one letter</td></tr>
-      <tr><td>Delete last word, Delete last sentence</td><td>Deletes it</td></tr>
-      <tr><td>Scratch that, or Undo</td><td>Removes what you last said</td></tr>
-      <tr><td>Insert prayer</td><td>Adds the prayer heading and opening words</td></tr>
-      <tr><td>Insert verification</td><td>Adds the verification clause</td></tr>
-      <tr><td>Insert affidavit opening</td><td>Adds the deponent's opening, with blanks to fill</td></tr>
-      <tr><td>Insert place and date</td><td>Adds Place and Date lines</td></tr>
-      <tr><td>Insert cause title</td><td>Adds the court heading and the Between, And lines with blanks</td></tr>
-      <tr><td>Insert respectfully submitted</td><td>Adds that line</td></tr>
-      <tr><td>Insert date line</td><td>Adds "Dated this ___ day of ___"</td></tr>
-      <tr><td>Insert enclosures</td><td>Adds an Enclosures line</td></tr>
-      <tr><td>Insert advocate signature</td><td>Adds the counsel signature block</td></tr>
-      <tr><td>Read it back</td><td>Reads the draft aloud</td></tr>
-      <tr><td>Stop listening</td><td>Switches the microphone off</td></tr>
-    </table>
-    <h3>Done for you</h3>
+
+    <h3>Your drafts and files</h3>
     <ul>
-      <li>Common spelling mistakes are corrected.</li>
-      <li>After each phrase, sure spelling mistakes are fixed and a note shows the change. <b>Check spelling</b> at the top reviews the whole draft and lists doubtful words for you to accept or keep. Names and capitalised words are left alone.</li>
-      <li>Legal forms are written properly, for example Hon'ble, Vs., Section 138, N.I. Act and W.P. No.</li>
-      <li>Amounts after "rupees" or "Rs." are grouped the Indian way, for example Rs. 15,00,000.</li>
-      <li>Sentences and party descriptions start with capitals.</li>
-      <li>Margins, font and spacing follow the type of document. You can change any of them.</li>
+      <li>Your work is saved after every change. It is saved in your chosen folder as a Word (.docx) file, and also inside the app.</li>
+      <li><b>New draft</b> starts a clean page. Your old draft is kept.</li>
+      <li><b>Earlier drafts</b> shows your last 20 drafts. You can open or delete any of them.</li>
+      <li><b>Download Word</b> gives you the draft as a Word file. <b>Print or save PDF</b> prints it or saves it as a PDF.</li>
+      <li>On an iPad, saving to a folder is not available. Use <b>Download Word</b> or <b>Earlier drafts</b>.</li>
     </ul>
+
+    <h3>Other buttons</h3>
+    <ul>
+      <li><b>Start dictation</b> or the <b>F2</b> key: starts and stops the microphone.</li>
+      <li><b>Undo</b>: undoes the last spoken change.</li>
+      <li><b>Large text</b>: makes the page and buttons bigger. Press <b>Normal text</b> to go back.</li>
+      <li><b>Read it back</b>: you listen to your draft. Press it again to stop.</li>
+      <li><b>Practise dictating</b> (on the left): a short guided try. Nothing is saved, and your draft comes back when you finish.</li>
+      <li>The first time you use a command, a short tip appears.</li>
+    </ul>
+
     <h3>Please check</h3>
     <ul>
-      <li>Read every draft before filing, especially names, dates, amounts and section numbers.</li>
-      <li>Confirm the page setup against the rules of your court.</li>
-      <li>Your speech is sent to an online service to be turned into text.</li>
-      <li>For high accuracy, save your own Deepgram key under Voice. It stays in this browser. Do not save it on a shared computer.</li>
-      <li>Make corrections here. Edits made to the saved file in Word are replaced at the next save.</li>
+      <li>Read every draft before you file it, especially names, dates, amounts and section numbers. The spell check cannot tell if a correctly spelled word is the wrong word, such as "their" and "there".</li>
+      <li>Check the page setup against the rules of your court. The layouts in this app are only a starting point.</li>
+      <li>Your voice is sent over the internet to a service that turns it into text.</li>
+      <li>Your Deepgram key stays only in this browser. Do not save it on a shared computer.</li>
+      <li>Make your corrections in this app. If you change the saved Word file separately, the app replaces your changes the next time it saves.</li>
     </ul>
   </div>
   <div class="foot">
@@ -261,7 +308,8 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   const KEY = 'avd.v1';
   const KEYSTORE = 'avd.dgkey';
   const ownKey = () => { try { return localStorage.getItem(KEYSTORE) || ''; } catch (e) { return ''; } };
-  let S = Object.assign({ type: 'auto', lang: 'en-IN' }, E.PRESETS.petition);
+  let S = Object.assign({ type: 'auto', lang: 'en-IN', paper: 'a4' }, E.PRESETS.petition);
+  const PAPER = { a4: { w: 21, h: 29.7, name: 'A4', tw: [11906, 16838] }, legal: { w: 21.59, h: 35.56, name: 'Legal', tw: [12240, 20160] } };
   let history = [];
   let listening = false, rec = null;
 
@@ -393,7 +441,8 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     st.setProperty('--ml', S.left + 'cm'); st.setProperty('--mr', S.right + 'cm'); st.setProperty('--mt', S.top + 'cm'); st.setProperty('--mb', S.bottom + 'cm');
     ['font', 'size', 'spacing', 'left', 'right', 'top', 'bottom'].forEach((k) => { $(k).value = S[k]; });
     $('type').value = S.type; $('lang').value = S.lang; setStrength();
-    $('pageRule').textContent = `@page{size:A4;margin:${S.top}cm ${S.right}cm ${S.bottom}cm ${S.left}cm;@bottom-center{content:counter(page);font:10pt "${S.font}"}}`;
+    const pp = PAPER[S.paper] || PAPER.a4; st.setProperty('--pw', pp.w + 'cm'); st.setProperty('--ph', pp.h + 'cm'); $('paper').value = S.paper || 'a4';
+    $('pageRule').textContent = `@page{size:${pp.w}cm ${pp.h}cm;margin:${S.top}cm ${S.right}cm ${S.bottom}cm ${S.left}cm;@bottom-center{content:counter(page);font:10pt "${S.font}"}}`;
     save();
   }
   function applyPreset(k) { Object.assign(S, E.PRESETS[k]); applySettings(); }
@@ -498,6 +547,17 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
         case 'heading': p = newPara('heading'); tip('heading') || toast('Heading'); break;
         case 'snippet': for (const b of E.SNIPPETS[it.k]) { const q = newPara(b.type); q.textContent = b.text; } focusEnd(page.lastElementChild); tip('snippet') || toast('Inserted ' + it.k); break;
         case 'readback': readBack(); break;
+        case 'setup': {
+          const key = { affidavit: 'affidavit', petition: 'petition', pleading: 'petition', 'petition or pleading': 'petition', notice: 'notice', 'legal notice': 'notice', plain: 'plain', 'plain document': 'plain' }[it.k];
+          S.type = key; S.detected = null; applyPreset(key); toast('Page set up as ' + E.PRESETS[key].label, 2400); break;
+        }
+        case 'spacing': S.spacing = it.v; applySettings(); toast('Line spacing ' + (it.v === 1 ? 'single' : it.v === 2 ? 'double' : '1.5'), 2400); break;
+        case 'paper': S.paper = (it.v || it.k) === 'legal' ? 'legal' : 'a4'; applySettings(); toast('Paper: ' + PAPER[S.paper].name, 2400); break;
+        case 'fsize': {
+          const w = { ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16 }, n = w[it.k] || parseInt(it.k, 10);
+          if (n >= 9 && n <= 20) { S.size = n; applySettings(); toast('Font size ' + n, 2400); } break;
+        }
+        case 'fname': { const f = { 'times new roman': 'Times New Roman', arial: 'Arial', calibri: 'Calibri', cambria: 'Cambria' }[it.k]; S.font = f; applySettings(); toast('Font ' + f, 2400); break; }
         case 'stop': tip('stop'); stopListening(); break;
       }
     }
@@ -656,7 +716,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
       const jc = head ? 'center' : ty === 'plain' ? 'left' : 'both';
       return `<w:p><w:pPr><w:spacing w:after="160" w:line="${Math.round(S.spacing * 240)}" w:lineRule="auto"/>${ind}<w:jc w:val="${jc}"/></w:pPr>${runs}</w:p>`;
     }).join('') || '<w:p/>';
-    const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W} xmlns:r="${R}"><w:body>${paras}<w:sectPr><w:footerReference w:type="default" r:id="rId1"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${tw(S.top)}" w:right="${tw(S.right)}" w:bottom="${tw(S.bottom)}" w:left="${tw(S.left)}" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+    const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W} xmlns:r="${R}"><w:body>${paras}<w:sectPr><w:footerReference w:type="default" r:id="rId1"/><w:pgSz w:w="${(PAPER[S.paper] || PAPER.a4).tw[0]}" w:h="${(PAPER[S.paper] || PAPER.a4).tw[1]}"/><w:pgMar w:top="${tw(S.top)}" w:right="${tw(S.right)}" w:bottom="${tw(S.bottom)}" w:left="${tw(S.left)}" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
     const ftr = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${W}><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`;
     const MT = 'application/vnd.openxmlformats-officedocument.wordprocessingml.';
     return zip([
@@ -743,6 +803,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   ['font', 'size', 'spacing', 'left', 'right', 'top', 'bottom'].forEach((k) => $(k).addEventListener('change', (e) => {
     S[k] = k === 'font' ? e.target.value : parseFloat(e.target.value) || S[k]; applySettings();
   }));
+  $('paper').onchange = (e) => { S.paper = e.target.value; applySettings(); };
   $('exp').onclick = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(docxBlob());
