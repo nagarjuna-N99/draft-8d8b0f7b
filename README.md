@@ -33,6 +33,7 @@ that browser's local storage only. Drafts stay on the user's computer. Use Chrom
 ## Files
 
 - `index.html` - the editor, speech engines, page setting, Word export
+- `words.txt` - English word list for the spell checker, built from SCOWL; licence in `NOTICE-words.txt`
 - `engine.js` - command parsing, legal autocorrect, page presets
 - `server.js` - local server; keeps the Deepgram key and issues short-lived tokens
 

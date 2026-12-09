@@ -14,7 +14,7 @@ try {
 
 const KEY = process.env.DEEPGRAM_API_KEY || '';
 const PORT = parseInt(process.env.PORT || '8765', 10);
-const FILES = { '/': 'index.html', '/index.html': 'index.html', '/engine.js': 'engine.js',
+const FILES = { '/': 'index.html', '/index.html': 'index.html', '/engine.js': 'engine.js', '/words.txt': 'words.txt',
   '/sw.js': 'sw.js', '/manifest.webmanifest': 'manifest.webmanifest', '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 

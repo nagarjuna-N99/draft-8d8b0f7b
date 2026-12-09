@@ -143,18 +143,18 @@
   const C = (re, c, extra) => [re, Object.assign({ t: 'cmd', c }, extra || {})];
 
   const CMDS = [
-    C(/\b(?:next|new) point\b/i, 'point'),
-    C(/\b(?:next|new) (?:paragraph|para ?graph|para|pra)\b/i, 'para'),
-    C(/\b(?:next|new) line\b/i, 'br'),
+    C(/\b(?:next|new|nex|knew) (?:points?|pointer)\b/i, 'point'),
+    C(/\b(?:next|new|nex|knew) (?:paragraphs?|para ?graphs?|paras?|pra|parra)\b/i, 'para'),
+    C(/\b(?:next|new|nex|knew) lines?\b/i, 'br'),
     C(/\bback ?space\b/i, 'backspace'),
     C(/\b(?:delete|remove|erase) (?:the )?last word\b/i, 'delword'),
     C(/\b(?:delete|remove|erase) (?:the )?last (?:sentence|line)\b/i, 'delsent'),
-    C(/\b(?:scratch that|undo that|undo)\b/i, 'undo'),
+    C(/\b(?:scratch (?:that|it)|undo that|undo)\b/i, 'undo'),
     C(/\b(?:cent(?:re|er)|center) heading\b/i, 'heading'),
     C(/\b(?:insert|add) (prayer|verification|place and date|affidavit opening|cause title|date line|enclosures?|respectfully submitted|advocate signature)\b/i, 'snippet', { cap: true }),
     C(/\bread (?:it )?back\b/i, 'readback'),
     C(/\bstop (?:listening|dictation)\b/i, 'stop'),
-    P(/\bfull stop\b/i, '.'), P(/\bcomma\b/i, ','), P(/\bsemi ?colon\b/i, ';'), P(/\bcolon\b/i, ':'),
+    P(/\b(?:full[- ]stops?|fullstop)\b/i, '.'), P(/\bcomma\b/i, ','), P(/\bsemi ?colon\b/i, ';'), P(/\bcolon\b/i, ':'),
     P(/\bquestion mark\b/i, '?'), P(/\b(?:open|start) (?:bracket|parenthesis)\b/i, '('),
     P(/\b(?:close|end) (?:bracket|parenthesis)\b/i, ')'), P(/\b(?:open|start) quote\b/i, '“'),
     P(/\b(?:close|end) quote\b/i, '”'), P(/\bhyphen\b/i, '-'), P(/\bslash\b/i, '/'),
@@ -163,7 +163,7 @@
   // Everyday words: commands only when they open an utterance (said after a pause).
   const START_CMDS = [
     C(/^\s*headings?\b/i, 'heading'),
-    C(/^\s*first point\b/i, 'point'),
+    C(/^\s*first (?:points?|pointer)\b/i, 'point'),
   ];
 
   function parse(text) {
@@ -250,7 +250,84 @@
     'counter affidavit', 'vakalatnama', 'adjournment', 'aforesaid', 'hereinabove', 'prayer', 'quashing', 'anticipatory bail',
     'Telangana', 'Andhra Pradesh', 'Amaravati', 'High Court'];
 
-  const api = { autocorrect, parseWords, parse, SNIPPETS, PRESETS, detectType, KEYTERMS };
+  // ---- 6. Spell checker (word list in words.txt, most common words first) ------
+  const Spell = (() => {
+    let rank = null;
+    const extra = new Set();
+    const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
+    const LEGAL = ["hon'ble", 'hereinabove', 'hereinafter', 'hereunder', 'hereto', 'thereto', 'thereof', 'whereof', 'whereas',
+      'vakalatnama', 'tahsildar', 'mandal', 'ryot', 'patta', 'pattadar', 'khasra', 'decree', 'caveat', 'suo', 'motu',
+      'sub', 'judice', 'mala', 'fide', 'bona', 'ex', 'parte', 'inter', 'alia', 'corpus', 'certiorari', 'mandamus',
+      'quo', 'warranto', 'habeas', 'prohibition', 'respondents', 'petitioners', 'appellants', 'vakalat', 'cognizable',
+      'non', 'bailable', 'anticipatory', 'adjudication', 'pendente', 'lite', 'locus', 'standi', 'res', 'judicata', 'ibid',
+      'viz', 'etc', 'vs', 'aforesaid', 'aforementioned', 'ld', 'sr', 'jr', 'dr', 'mr', 'mrs', 'smt', 'sri', 'shri', 'lakh', 'lakhs', 'crore', 'crores'];
+    function addWords(list) {
+      for (const x of list) for (const w of String(x).toLowerCase().split(/[^a-z']+/)) if (w) extra.add(w);
+    }
+    function load(text) {
+      rank = new Map(); const a = text.split('\n');
+      for (let i = 0; i < a.length; i++) rank.set(a[i], i);
+      addWords(LEGAL); addWords(KEYTERMS); addWords(CAPWORDS); addWords(Object.values(WORDFIX));
+    }
+    const ready = () => !!rank;
+    function known(w) {
+      w = w.toLowerCase();
+      if (rank.has(w) || extra.has(w)) return true;
+      return w.endsWith("'s") && (rank.has(w.slice(0, -2)) || extra.has(w.slice(0, -2)));
+    }
+    const rk = (w) => (rank.has(w) ? rank.get(w) : 5000);
+    function edits1(w) {
+      const out = new Set();
+      for (let i = 0; i <= w.length; i++) {
+        const l = w.slice(0, i), r = w.slice(i);
+        if (r) out.add(l + r.slice(1));
+        if (r.length > 1) out.add(l + r[1] + r[0] + r.slice(2));
+        for (const c of LETTERS) { if (r) out.add(l + c + r.slice(1)); out.add(l + c + r); }
+      }
+      out.delete(w); return out;
+    }
+    function ranked(set) { return [...set].filter(known).sort((a, b) => rk(a) - rk(b)); }
+    function suggest(w, deep) {
+      w = w.toLowerCase(); const e1 = edits1(w); let c = ranked(e1);
+      if (!c.length && deep && w.length >= 4 && w.length <= 14) {
+        const e2 = new Set(); for (const x of e1) for (const y of edits1(x)) e2.add(y);
+        c = ranked(e2);
+      }
+      return c.slice(0, 5);
+    }
+    // The correction to apply with confidence, or null when unsure.
+    // Sure cases only: a single possible word, or a single swap of two neighbouring letters (teh -> the).
+    function fix(w) {
+      w = w.toLowerCase();
+      const c = ranked(edits1(w));
+      if (c.length === 1) return c[0];
+      const TOP = 4100; // the first block of words in words.txt is the commonest
+      const swaps = c.filter((x) => { for (let i = 0; i < w.length - 1; i++) if (w.slice(0, i) + w[i + 1] + w[i] + w.slice(i + 2) === x) return true; return false; });
+      const top = c.filter((x) => rk(x) < TOP);
+      return swaps.length === 1 && top.length <= 1 && (top.length === 0 || top[0] === swaps[0]) ? swaps[0] : null;
+    }
+    const matchCase = (orig, w) => (orig[0] !== orig[0].toLowerCase() ? w[0].toUpperCase() + w.slice(1) : w);
+    // Unknown words in a text: [{start, end, word, fix}]. Names, capitals, numbers and codes are left alone.
+    function scan(text, skip) {
+      const out = []; const re = /[A-Za-z][A-Za-z']*[A-Za-z]/g; let m;
+      while ((m = re.exec(text))) {
+        const w = m[0], s = m.index, e = s + w.length;
+        if (w.length < 3 || w === w.toUpperCase()) continue;
+        const before = text[s - 1] || '', after = text[e] || '';
+        if (/[\d_./@\\-]/.test(before) || /[\d_/@\\]/.test(after)) continue;
+        const start = !/[^\s“"'(\[]/.test(text.slice(0, s)) || /[.?!:]["”')]?\s+$/.test(text.slice(0, s));
+        const capital = w[0] !== w[0].toLowerCase();
+        if (capital && !start) continue;
+        if (known(w) || (skip && skip.has(w.toLowerCase()))) continue;
+        let f = capital ? null : fix(w);
+        out.push({ start: s, end: e, word: w, fix: f ? matchCase(w, f) : null });
+      }
+      return out;
+    }
+    return { load, ready, addWords, known, suggest, fix, scan, matchCase };
+  })();
+
+  const api = { Spell, autocorrect, parseWords, parse, SNIPPETS, PRESETS, detectType, KEYTERMS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

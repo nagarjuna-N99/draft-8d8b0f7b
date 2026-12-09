@@ -82,6 +82,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     <button id="mic" title="Start or stop with the F2 key">Start dictation</button>
     <button id="undo" title="Undo the last dictated change">Undo</button>
     <button id="read" title="Hear the draft read aloud">Read it back</button>
+    <button id="spell" title="Check the draft for spelling mistakes">Check spelling</button>
     <button id="big" title="Make everything larger">Large text</button>
     <span class="grow"></span>
     <button id="clr">New draft</button>
@@ -90,7 +91,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     <button id="prn">Print or save PDF</button>
     <button id="readme">Read Me</button>
   </div>
-  <div id="status"><span id="msg">Ready when you are.</span><span id="saveState"></span></div>
+  <div id="status"><span id="msg">Ready when you are.</span><span id="modeNote" hidden style="color:var(--red);font-weight:600">Basic mode is less accurate. Please check every line.</span><span id="saveState"></span></div>
 </header>
 <main>
   <aside>
@@ -184,6 +185,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     <h3>Done for you</h3>
     <ul>
       <li>Common spelling mistakes are corrected.</li>
+      <li>After each phrase, sure spelling mistakes are fixed and a note shows the change. <b>Check spelling</b> at the top reviews the whole draft and lists doubtful words for you to accept or keep. Names and capitalised words are left alone.</li>
       <li>Legal forms are written properly, for example Hon'ble, Vs., Section 138, N.I. Act and W.P. No.</li>
       <li>Amounts after "rupees" or "Rs." are grouped the Indian way, for example Rs. 15,00,000.</li>
       <li>Sentences and party descriptions start with capitals.</li>
@@ -224,6 +226,11 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     <button id="sprac">Practise dictating</button>
     <button id="sdone" class="primary">Done</button>
   </div>
+</dialog>
+<dialog id="spellDlg" aria-labelledby="spTitle">
+  <h2 id="spTitle">Check spelling</h2>
+  <div class="body" id="spbody"></div>
+  <div class="foot"><button id="spdone" class="primary">Done</button></div>
 </dialog>
 <dialog id="dlist" aria-labelledby="dTitle">
   <h2 id="dTitle">Earlier drafts</h2>
@@ -388,8 +395,78 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   }
 
   // ---------- speech handling ----------
-  function handle(finalText) {
+  // ---------- spell checker ----------
+  const spellIgnore = new Set();
+  let spellLog = [], spellFlags = [], spellView = [];
+  E.Spell.addWords(myWordsFlat());
+  function myWordsFlat() { return myWords.reduce((a, w) => a.concat(w), []); }
+  fetch('words.txt').then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => E.Spell.load(t)).catch(() => {});
+  function autoSpell(from) {
+    if (!E.Spell.ready() || practice) return 0;
+    let n = 0; const kids = [...page.children];
+    for (let i = Math.max(0, from); i < kids.length; i++) {
+      const p = kids[i]; let t = p.textContent, changed = false;
+      const items = E.Spell.scan(t, spellIgnore).filter((x) => x.fix);
+      for (let k = items.length - 1; k >= 0; k--) {
+        const x = items[k]; t = t.slice(0, x.start) + x.fix + t.slice(x.end);
+        spellLog.push({ node: p, from: x.word, to: x.fix }); changed = true; n++;
+        toast('Corrected: ' + x.word + ' → ' + x.fix, 2400);
+      }
+      if (changed) p.textContent = t;
+    }
+    if (spellLog.length > 100) spellLog = spellLog.slice(-100);
+    if (n && listening) focusEnd(page.lastElementChild);
+    if (n) save();
+    return n;
+  }
+  function collectFlags() {
+    const out = [];
+    for (const p of page.children) for (const x of E.Spell.scan(p.textContent, spellIgnore)) if (!x.fix) out.push(Object.assign(x, { node: p }));
+    return out;
+  }
+  function renderSpell() {
+    spellFlags = collectFlags(); spellView = spellLog.filter((l) => l.node.isConnected);
+    let h = '<h3>Corrected for you</h3>' + (spellView.length
+      ? spellView.map((l, i) => `<div class="row"><div>${esc(l.from)} → <b>${esc(l.to)}</b></div><button data-u="${i}">Undo</button></div>`).join('')
+      : '<p>Nothing was changed automatically.</p>');
+    h += '<h3>Please check</h3>' + (spellFlags.length ? '' : '<p>No other doubtful words found.</p>');
+    spellFlags.slice(0, 30).forEach((f, i) => {
+      const sugs = E.Spell.suggest(f.word, i < 10).slice(0, 4), ctx = f.node.textContent.slice(Math.max(0, f.start - 25), f.end + 25);
+      h += `<div class="row" style="flex-wrap:wrap"><div><b>${esc(f.word)}</b><br><small>…${esc(ctx)}…</small></div>`
+        + sugs.map((s) => `<button data-s="${i}" data-w="${esc(s)}">${esc(E.Spell.matchCase(f.word, s))}</button>`).join('')
+        + `<button data-k="${i}">Keep</button><button data-a="${i}">Add to My words</button></div>`;
+    });
+    if (spellFlags.length > 30) h += `<p>…and ${spellFlags.length - 30} more. Deal with these, then check again.</p>`;
+    $('spbody').innerHTML = h;
+  }
+  function openSpell() {
+    if (!E.Spell.ready()) return toast('The spelling dictionary is not loaded. Reload the page and try again.', 3000);
+    autoSpell(0); renderSpell(); if (!$('spellDlg').open) $('spellDlg').showModal();
+  }
+  $('spell').onclick = openSpell;
+  $('spdone').onclick = () => $('spellDlg').close();
+  $('spbody').onclick = (e) => {
+    const d = e.target.dataset;
+    if (d.u != null) {
+      const l = spellView[+d.u]; if (!l) return;
+      const re = new RegExp('\\b' + l.to.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b');
+      l.node.textContent = l.node.textContent.replace(re, l.from); spellIgnore.add(l.from.toLowerCase()); spellLog = spellLog.filter((x) => x !== l); save();
+    } else if (d.s != null) {
+      const f = spellFlags[+d.s]; if (!f) return; const t = f.node.textContent;
+      if (t.slice(f.start, f.end) === f.word) { f.node.textContent = t.slice(0, f.start) + E.Spell.matchCase(f.word, d.w) + t.slice(f.end); save(); }
+    } else if (d.k != null) { const f = spellFlags[+d.k]; if (f) spellIgnore.add(f.word.toLowerCase()); }
+    else if (d.a != null) {
+      const f = spellFlags[+d.a]; if (!f) return; spellIgnore.add(f.word.toLowerCase());
+      $('words').value = ($('words').value.trim() + '\n' + f.word).trim(); $('words').dispatchEvent(new Event('input'));
+    } else return;
+    renderSpell();
+  };
+
+  function handle(finalText, basic) {
+    // The free browser engine adds its own punctuation on some devices; punctuation is spoken instead.
+    if (basic) finalText = finalText.replace(/[.,;:?!]+(?=\s|$)/g, '');
     snap();
+    const startIdx = Math.max(0, [...page.children].indexOf(active()));
     const items = E.parse(finalText);
     if (practice) practiceCheck(items);
     for (const it of items) {
@@ -415,7 +492,7 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
         case 'stop': tip('stop'); stopListening(); break;
       }
     }
-    finish();
+    finish(); autoSpell(startIdx);
   }
   function finish() { if (!page.lastElementChild) page.appendChild(mk('point')); renumber(); autoDetect(); save(); }
 
@@ -487,21 +564,38 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { say('This browser cannot take dictation. Please use Chrome or Edge.'); return; }
     rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = S.lang;
+    let pending = '', restarts = [];
     rec.onresult = (e) => {
       let interim = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const r = e.results[i];
-        if (r.isFinal) handle(r[0].transcript); else interim += r[0].transcript;
+        if (r.isFinal) { pending = ''; handle(r[0].transcript, true); } else interim += r[0].transcript;
       }
+      pending = interim;
       say(interim ? 'Hearing: <b>' + esc(interim) + '</b>' : 'Listening…');
     };
-    rec.onerror = (e) => { if (e.error === 'not-allowed') { say('The microphone is blocked. Allow it in your browser and try again.'); listening = false; $('mic').classList.remove('on'); } };
-    rec.onend = () => { if (listening) { try { rec.start(); } catch (e) {} } };
+    const FATAL = {
+      'not-allowed': 'The microphone is blocked. Allow it in your browser and try again.',
+      'service-not-allowed': 'Dictation is switched off on this device. On iPad: Settings > General > Keyboard > Enable Dictation, and turn on Siri. Then try again.',
+      'audio-capture': 'No microphone was found. Check that one is connected and try again.',
+      'network': 'Basic dictation needs the internet. Check your connection and try again.',
+    };
+    rec.onerror = (e) => { if (FATAL[e.error]) { listening = false; try { rec.stop(); } catch (x) {} $('mic').classList.remove('on'); $('mic').textContent = 'Start dictation'; $('modeNote').hidden = true; say(FATAL[e.error]); } };
+    rec.onend = () => {
+      if (!listening) return;
+      // Keep a half-heard phrase instead of losing it when the browser ends the session.
+      if (pending.trim()) { const t = pending; pending = ''; handle(t, true); }
+      const now = Date.now(); restarts = restarts.filter((x) => now - x < 4000); restarts.push(now);
+      if (restarts.length > 6) { stopListening(); say('Basic dictation keeps stopping on this device. Press Start dictation to try again, or use a Deepgram key.'); return; }
+      say('Listening again…');
+      setTimeout(() => { if (listening) { try { rec.start(); } catch (e) {} } }, 250);
+    };
     listening = true; rec.start();
     $('mic').classList.add('on'); $('mic').textContent = 'Stop dictation'; say('Listening…');
+    $('modeNote').hidden = false;
     if (!page.lastElementChild) page.appendChild(mk('point')); focusEnd(active());
   }
-  function stopListening() { const d = dg; if (d && d.buf.trim()) { const t = d.buf; d.buf = ''; handle(t); } listening = false; teardown(); try { rec && rec.stop(); } catch (e) {} $('mic').classList.remove('on'); $('mic').textContent = 'Start dictation'; say('Dictation stopped.'); }
+  function stopListening() { const d = dg; if (d && d.buf.trim()) { const t = d.buf; d.buf = ''; handle(t); } listening = false; teardown(); try { rec && rec.stop(); } catch (e) {} $('mic').classList.remove('on'); $('mic').textContent = 'Start dictation'; $('modeNote').hidden = true; say('Dictation stopped.'); }
 
   // ---------- real Word (.docx) file, built here with no library ----------
   const CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -650,8 +744,8 @@ button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc
   document.addEventListener('keydown', (e) => { if (e.key === 'F2') { e.preventDefault(); $('mic').click(); } });
   // my words
   try { $('words').value = localStorage.getItem('avd.words') || ''; } catch (e) {}
-  myWords = E.parseWords($('words').value);
-  $('words').addEventListener('input', () => { myWords = E.parseWords($('words').value); try { localStorage.setItem('avd.words', $('words').value); } catch (e) {} });
+  myWords = E.parseWords($('words').value); E.Spell.addWords(myWordsFlat());
+  $('words').addEventListener('input', () => { myWords = E.parseWords($('words').value); E.Spell.addWords(myWordsFlat()); try { localStorage.setItem('avd.words', $('words').value); } catch (e) {} });
   page.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); newPara(e.ctrlKey ? 'para' : 'point'); save(); }
   });
