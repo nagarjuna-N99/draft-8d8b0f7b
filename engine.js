@@ -470,7 +470,58 @@
     return null;
   }
 
-  const api = { noiseFor, makeGate, levelNote, filterWords, Spell, autocorrect, parseWords, parse, SNIPPETS, PRESETS, detectType, KEYTERMS, VOICE_TEXT, voiceWords, alignWords, analyseVoice, judgeVoice, suggestNoise };
+  // ---- 10. Re-check suggestion ---------------------------------------------------
+  // log: one entry per dictated phrase, oldest first: { words, fixes }. "fixes" is how many words the
+  // spell checker had to correct by itself. True when the latest stretch of about 60 words needed a lot of
+  // fixing, spread over several phrases: a sign the room or the voice has changed since the last check.
+  function driftCheck(log) {
+    let words = 0, fixes = 0, hit = 0;
+    for (let i = (log || []).length - 1; i >= 0 && words < 60; i--) {
+      const e = log[i] || {}; words += e.words > 0 ? e.words : 0; fixes += e.fixes > 0 ? e.fixes : 0; if (e.fixes > 0) hit++;
+    }
+    return words >= 25 && fixes >= 5 && hit >= 3 && fixes / words >= 0.08;
+  }
+
+  // ---- 11. Voice profile files ------------------------------------------------------
+  // The file holds voice settings only: never the Deepgram key, never the draft.
+  const PROFILE_FILE = 'advocate-voice-draft-profiles', PROFILE_MAX = 10, PROFILE_LANGS = ['en-IN', 'en-GB'], PROFILE_ENGS = ['dg', 'br'];
+  const cleanProfile = (p) => {
+    if (!p || typeof p !== 'object') return null;
+    const name = typeof p.name === 'string' ? p.name.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30) : '';
+    if (!name || !PROFILE_LANGS.includes(p.lang) || !PROFILE_ENGS.includes(p.eng)) return null;
+    if (typeof p.noise !== 'number' || !isFinite(p.noise)) return null;
+    return { name, lang: p.lang, noise: Math.min(100, Math.max(0, Math.round(p.noise))), eng: p.eng,
+      note: typeof p.note === 'string' ? p.note.replace(/[\u0000-\u001f\u007f<>]/g, ' ').trim().slice(0, 120) : '',
+      ts: typeof p.ts === 'number' && isFinite(p.ts) ? p.ts : 0 };
+  };
+  function profilesToFile(list) {
+    return JSON.stringify({ file: PROFILE_FILE, version: 1, profiles: (list || []).map(cleanProfile).filter(Boolean) }, null, 2);
+  }
+  // Returns { profiles, skipped } or { error }.
+  function readProfileFile(text) {
+    const bad = { error: 'That is not a voice profiles file.' };
+    if (typeof text !== 'string' || text.length > 60000) return bad;
+    let o; try { o = JSON.parse(text); } catch (e) { return bad; }
+    if (!o || o.file !== PROFILE_FILE || !Array.isArray(o.profiles)) return bad;
+    const profiles = o.profiles.slice(0, 50).map(cleanProfile).filter(Boolean);
+    if (!profiles.length) return { error: 'That file has no profiles in it.' };
+    return { profiles, skipped: o.profiles.length - profiles.length };
+  }
+  // Adds the new profiles to the old ones. A profile with the same name is replaced. Nothing is dropped
+  // silently: when the list is full, the rest are counted as left out.
+  function mergeProfiles(existing, incoming, max) {
+    max = max || PROFILE_MAX;
+    const list = (existing || []).slice(), res = { list, added: 0, replaced: 0, left: 0, replacedIds: [] };
+    incoming.forEach((p, i) => {
+      const at = list.findIndex((x) => String(x.name).toLowerCase() === p.name.toLowerCase());
+      if (at >= 0) { list[at] = Object.assign({}, list[at], p, { id: list[at].id }); res.replaced++; res.replacedIds.push(list[at].id); }
+      else if (list.length < max) { let id = 'p' + (Date.now() + i); while (list.some((x) => x.id === id)) id += 'x'; list.push(Object.assign({}, p, { id })); res.added++; }
+      else res.left++;
+    });
+    return res;
+  }
+
+  const api = { noiseFor, makeGate, levelNote, filterWords, Spell, autocorrect, parseWords, parse, SNIPPETS, PRESETS, detectType, KEYTERMS, VOICE_TEXT, voiceWords, alignWords, analyseVoice, judgeVoice, suggestNoise, driftCheck, profilesToFile, readProfileFile, mergeProfiles };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

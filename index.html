@@ -40,9 +40,11 @@ body.big .bar #mic{padding:14px 28px}
 .bar .strength input{width:120px;margin:0;padding:0;border:0;background:transparent;accent-color:var(--brass)}
 body.big .bar .strength input{width:150px}
 .bar .strength output{min-width:36px;font-weight:600}
-#status{padding:6px 24px;background:var(--ui);color:var(--mut);border-bottom:1px solid var(--line);font-size:var(--t-sm);display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap}
+#status{padding:6px 24px;background:var(--ui);color:var(--mut);border-bottom:1px solid var(--line);font-size:var(--t-sm);display:flex;gap:4px 16px;justify-content:space-between;flex-wrap:wrap}
 #status b{color:var(--ink);font-weight:600}
 #docbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 24px;background:var(--ui);border-bottom:1px solid var(--line)}
+#drift{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:2px;padding:8px 0 2px;border-top:1px solid var(--line);color:var(--ink)}
+.move{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.move .note:first-child{margin-top:0}.move .pair{margin-top:8px}
 
 main{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;padding:24px;align-items:start}
 body.big main{grid-template-columns:320px minmax(0,1fr)}
@@ -148,7 +150,7 @@ dialog .foot{border-top:1px solid var(--line);padding:12px 24px;display:flex;fle
     <label class="strength" title="Higher removes more background noise, but may cut a soft voice.">Noise reduction
       <input id="strength" type="range" min="0" max="100" step="5" aria-label="Noise reduction strength"><output id="strengthVal"></output></label>
   </div>
-  <div id="status"><span id="msg" role="status" aria-live="polite">Ready.</span><span id="modeNote" class="warn" hidden>Basic mode makes more mistakes. Check every line.</span><span id="saveState"></span></div>
+  <div id="status"><span id="msg" role="status" aria-live="polite">Ready.</span><span id="modeNote" class="warn" hidden>Basic mode makes more mistakes. Check every line.</span><span id="saveState"></span><div id="drift" role="status" hidden><span id="driftMsg"></span><span class="grow"></span><button id="driftGo">Check my voice</button><button id="driftNo">Not now</button></div></div>
 </header>
 <nav id="docbar" aria-label="Document actions">
   <button id="clr">New draft</button>
@@ -178,6 +180,12 @@ dialog .foot{border-top:1px solid var(--line);padding:12px 24px;display:flex;fle
         <div class="pair"><button id="keysave" style="margin-top:8px">Save key</button><button id="keydel" style="margin-top:8px">Remove</button></div>
         <p id="keyinfo" class="note"></p>
         <button id="vcheck" class="wide">Check my voice</button>
+        <div class="move">
+          <p class="note">Move your voice profiles to another computer. The file holds settings only, never your Deepgram key.</p>
+          <div class="pair"><button id="profOut">Save file</button><button id="profIn">Load file</button></div>
+          <p id="profMsg" class="note" role="status" aria-live="polite"></p>
+          <input id="profFile" type="file" accept=".json,application/json" hidden aria-label="Voice profiles file">
+        </div>
       </div>
     </details>
     <details class="sec">
@@ -252,6 +260,8 @@ dialog .foot{border-top:1px solid var(--line);padding:12px 24px;display:flex;fle
     <h3>Voice check</h3>
     <p>Press <b>Check my voice</b> under Voice on the left and read the five lines aloud. The app shows how well it understood your accent, how fast you speak, how loud you are, how noisy the room is, how many long pauses you made and how sure it was of your words. It lists the words it got wrong and suggests changes, such as a Noise reduction setting or the other accent. Nothing goes into your draft. Volume, noise and pauses are measured in High accuracy mode only.</p>
     <p>The app then sets <b>Noise reduction</b> for you if the room needs it, and switches the accent if you tested both and one understood you clearly better. It tells you what it changed, and <b>Undo</b> puts your old settings back. You can also give the result a name, such as Office, under <b>Save as profile</b>. Profiles appear under Voice on the left. Choose one to bring back its accent, Noise reduction and recognition setting, for example when you move between your office and your home. They are kept in this browser.</p>
+    <p>To use your profiles on another computer, press <b>Save file</b> under Voice, copy <b>voice-profiles.json</b> to the other computer, and press <b>Load file</b> there. The file holds your voice settings only, never your Deepgram key. A profile with the same name is replaced, and you can keep up to 10.</p>
+    <p>While you dictate, the app counts the words its spelling check had to correct. If many words in a row needed fixing, a bar appears under the title: your room or voice may have changed. Press <b>Check my voice</b> in that bar to run a quick check, or <b>Not now</b> to hide it for half an hour.</p>
 
     <h3>What to say: writing</h3>
     <table>
@@ -665,11 +675,13 @@ dialog .foot{border-top:1px solid var(--line);padding:12px 24px;display:flex;fle
     const startIdx = Math.max(0, [...page.children].indexOf(active()));
     const items = E.parse(finalText);
     if (practice) practiceCheck(items);
+    let said = 0;
     for (const it of items) {
       let p = active();
       if (it.t === 'text') {
         let s = E.autocorrect(it.v, myWords);
         if (!s) continue;
+        said += s.split(/\s+/).filter(Boolean).length;
         if (atSentenceStart(p)) s = s[0].toUpperCase() + s.slice(1);
         if (p.dataset.type === 'heading') s = s.toUpperCase();
         append(p, s); focusEnd(p);
@@ -700,8 +712,19 @@ dialog .foot{border-top:1px solid var(--line);padding:12px 24px;display:flex;fle
         case 'stop': tip('stop'); stopListening(); break;
       }
     }
-    finish(); autoSpell(startIdx);
+    finish(); driftNote(said, autoSpell(startIdx));
   }
+  // ---------- suggest a quick re-check when many words needed fixing ----------
+  const driftLog = []; let driftSnooze = 0;
+  function driftNote(words, fixes) {
+    if (!words || practice || vcheck) return;
+    driftLog.push({ words, fixes }); if (driftLog.length > 30) driftLog.shift();
+    if (!$('drift').hidden || Date.now() < driftSnooze || !E.driftCheck(driftLog)) return;
+    $('driftMsg').textContent = 'Several words needed fixing in a row. Your room or voice may have changed.';
+    $('drift').hidden = false;
+  }
+  $('driftGo').onclick = () => vcOpen();
+  $('driftNo').onclick = () => { $('drift').hidden = true; driftLog.length = 0; driftSnooze = Date.now() + 30 * 60000; };
   function finish() { if (!page.lastElementChild) page.appendChild(mk('point')); renumber(); autoDetect(); save(); }
 
   // ---------- Deepgram engine ----------
@@ -1104,6 +1127,7 @@ dialog .foot{border-top:1px solid var(--line);padding:12px 24px;display:flex;fle
   function vcOpen() {
     if (practice) return toast('Finish the practice first');
     if (listening) stopListening();
+    $('drift').hidden = true; driftLog.length = 0;
     vcheck = null; vcRuns = {}; vcDone = {}; vcCtx = null; vcLast = S.lang;
     $('vcPassage').innerHTML = E.VOICE_TEXT.map((l, i) => '<p><span class="n">' + (i + 1) + '</span>' + esc(l) + '</p>').join('');
     $('vcUse').textContent = 'It uses ' + ($('eng').value === 'dg' ? 'High accuracy' : 'Basic (free)') + ' and ' + LANGS[S.lang] + ', as set under Voice.';
@@ -1232,8 +1256,33 @@ dialog .foot{border-top:1px solid var(--line);padding:12px 24px;display:flex;fle
     sel.innerHTML = '<option value="">Current settings</option>' + a.map((p) => '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>').join('');
     sel.value = a.some((p) => p.id === act) ? act : '';
     const p = a.find((x) => x.id === sel.value);
-    $('profNote').textContent = p ? p.note || '' : ''; $('profDel').hidden = !p;
+    $('profNote').textContent = p ? p.note || '' : ''; $('profDel').hidden = !p; $('profOut').disabled = !a.length;
   }
+  // Move profiles between computers: a small settings file, never the Deepgram key.
+  const plural = (n, w, pl) => n + ' ' + (n === 1 ? w : pl || w + 's');
+  $('profOut').onclick = () => {
+    const a = getProfiles(); if (!a.length) return;
+    const l = document.createElement('a');
+    l.href = URL.createObjectURL(new Blob([E.profilesToFile(a)], { type: 'application/json' })); l.download = 'voice-profiles.json'; l.click();
+    setTimeout(() => URL.revokeObjectURL(l.href), 5000);
+    $('profMsg').textContent = plural(a.length, 'profile') + ' saved to voice-profiles.json. On the other computer, press Load file.';
+  };
+  $('profIn').onclick = () => $('profFile').click();
+  $('profFile').onchange = async () => {
+    const f = $('profFile').files[0]; $('profFile').value = ''; if (!f) return;
+    const say2 = (m) => { $('profMsg').textContent = m; };
+    if (f.size > 60000) return say2('That is not a voice profiles file.');
+    let text; try { text = await f.text(); } catch (e) { return say2('The file could not be read.'); }
+    const r = E.readProfileFile(text); if (r.error) return say2(r.error);
+    const m = E.mergeProfiles(getProfiles(), r.profiles, 10);
+    putProfiles(m.list);
+    if (m.replacedIds.includes(activeProfile())) { try { localStorage.removeItem(PAK); } catch (e) {} }
+    renderProfiles();
+    const parts = [];
+    if (m.added) parts.push(plural(m.added, 'profile') + ' added');
+    if (m.replaced) parts.push(plural(m.replaced, 'profile') + ' with the same name replaced');
+    say2((parts.join(', ') || 'No profiles were added') + '.' + (m.left ? ' ' + plural(m.left, 'profile') + ' left out because you can keep 10. Delete one and load the file again.' : '') + (r.skipped ? ' ' + plural(r.skipped, 'entry', 'entries') + ' in the file could not be used.' : ''));
+  };
   function useProfile(id) {
     const p = getProfiles().find((x) => x.id === id);
     if (!p) { try { localStorage.removeItem(PAK); } catch (e) {} return renderProfiles(); }
